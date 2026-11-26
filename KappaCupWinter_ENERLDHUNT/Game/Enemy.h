@@ -1,0 +1,57 @@
+#pragma once
+class Player;
+class Enemy : public IGameObject
+{
+public:
+    Enemy();
+    ~Enemy();
+    bool Start();
+    void Update();
+    void Render(RenderContext& rc);
+
+    //撃つ処理から使う関数。
+    const Vector3& GetPosition() const { return position; }
+    void SetPosition(const Vector3& pos) { position = pos; spawnPosition = pos; }
+    void Damage(int damage);
+    bool IsDead() const { return isDead; }
+    void Revive();
+
+private:
+    enum EnEnemyState {
+        enEnemyState_Idle,      //待機(プレイヤーが遠い)。
+        enEnemyState_Chase,     //追跡。
+        enEnemyState_Attack,    //攻撃。
+    };
+
+    void Move();
+    void Rotation();
+    void Attack();
+    void ManageState();
+
+    ModelRender modelRender;
+    CharacterController characterController;   //壁・地面との判定用。
+    Vector3 position;
+    Vector3 spawnPosition;                     //復活する位置。
+    Vector3 velocity;                          //移動の速度(重力を含む)。
+    Quaternion rotation;
+    Player* player = nullptr;
+    EnEnemyState state = enEnemyState_Idle;
+    Vector3 toPlayer;                   //プレイヤーへの向き(水平、長さ1)。
+    float distance = 0.0f;              //プレイヤーまでの距離。
+    bool isDead = false;            //倒されたか。
+    const int maxHp = 3;
+    int m_hp = maxHp;
+    
+
+   
+   
+    //ロボットごとに変える値。
+    float moveSpeed = 400.0f;          //歩く速さ。
+    //float moveSpeed = 0.0f;             //確認用。
+    float sightRange = 1500.0f;         //この距離まで近づかれたら追いかけ始める。
+    float attackRange = 120.0f;         //この距離まで近づいたら攻撃する。
+    float attackInterval = 1.0f;        //攻撃の間隔(秒)。
+    float attackTimer = 0.0f;
+    int attackDamage = 10;              //1回の攻撃のダメージ。
+};
+

@@ -11,6 +11,7 @@ public:
 	void ManageState();
 	void PlayAnimation();
 	void Render(RenderContext& rc);
+	void Damage(int damage);
 
 	ModelRender modelRender;
 	Vector3 position;
@@ -27,5 +28,8 @@ public:
 	Quaternion rotation;
 	int playerState = 0;
 	bool dashState = false;
+	const int maxHp = 100;  //HPの最大値。
+	int hp = maxHp;
+	int emeraldCount = 0;
 };
 

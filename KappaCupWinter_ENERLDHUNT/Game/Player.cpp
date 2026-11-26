@@ -1,10 +1,11 @@
 #include "stdafx.h"
 #include "Player.h"
+#include "GameCamera.h"
 
 Player::Player()
 {
 	//開始地点の設定
-	position = { 0.0f,0.0f,-605.0f };
+	position = { 0.0f,0.0f,-2700.0f };
 
 	//アニメーションクリップをロードする。
 	animationClips[enAnimationClip_Idle].Load("Assets/animData/idle.tka");
@@ -24,7 +25,6 @@ Player::Player()
 
 Player::~Player()
 {
-
 }
 
 bool Player::Start()
@@ -46,15 +46,24 @@ void Player::Move()
 {
 	moveSpeed.x = 0.0f;
 	moveSpeed.z = 0.0f;
+
 	Vector3 stickL;
 	stickL.x = g_pad[0]->GetLStickXF();
 	stickL.y = g_pad[0]->GetLStickYF();
-	Vector3 forward = g_camera3D->GetForward();
-	Vector3 right = g_camera3D->GetRight();
-	forward.y = 0.0f;
-	right.y = 0.0f;
-	right *= stickL.x * 800.0f;
-	forward *= stickL.y * 800.0f;
+
+	//カメラの視線方向から、前と右を求める。
+	GameCamera* cam = FindGO<GameCamera>("gamecamera");
+	Vector3 forward = cam->GetLookDir();
+
+	forward.y = 0.0f;           //地面と水平にする。
+	forward.Normalize();
+
+	Vector3 right;
+	right.Cross(Vector3::AxisY, forward);   //右方向。
+	right.Normalize();
+
+	right *= stickL.x * 550.0f;
+	forward *= stickL.y * 550.0f;
 	moveSpeed += right + forward;
 
 	if (g_pad[0]->IsTrigger(enButtonB))
@@ -92,7 +101,7 @@ void Player::Move()
 	if (position.y <= -500.0f)
 	{
 		//開始地点に戻す						
-		position = { 0.0f,0.0f,-605.0f };
+		position = { 0.0f,0.0f,-2700.0f };
 
 		characterController.SetPosition(position);
 	}
@@ -135,6 +144,11 @@ void Player::ManageState()
 
 }
 
+void Player::Damage(int damage)
+{
+	hp -= damage;
+}
+
 void Player::PlayAnimation()
 {
 	switch (playerState) {
@@ -155,5 +169,6 @@ void Player::PlayAnimation()
 
 void Player::Render(RenderContext& rc)
 {
-	modelRender.Draw(rc);
+	//FPS視点だから、プレイヤー自身のモデルは描画しない。
+	//modelRender.Draw(rc);
 }

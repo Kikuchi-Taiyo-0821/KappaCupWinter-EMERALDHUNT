@@ -3,19 +3,97 @@
 #include "Player.h"
 #include "BackGround.h"
 #include "GameCamera.h"
+#include "GameClear.h"
+#include "GameOver.h"
+#include "Weapon.h"
+#include "Enemy.h"
+#include "Emerald.h"
+#include "sound/SoundEngine.h"
+
 
 Game::Game()
 {
+	//SkyCubeを設定
+	//skyCube = NewGO<SkyCube>(0);
+	//skyCube->SetType(enSkyCubeType_Wild_Night);//ここでどの背景にするか選ぶ
+	//g_renderingEngine->SetAmbientByIBLTexture(skyCube->GetTextureFilePath(), 0.1f);
+
+	g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(1.0f, 1.0f, 2.0f));
+
 	//プレイヤーのオブジェクトを作る。
 	player = NewGO<Player>(0, "player");
 
 	//ゲームカメラのオブジェクトを作る。
 	gameCamera = NewGO<GameCamera>(0, "gamecamera");
+	
+	//ウェポンのオブジェクトを作る。
+	weapon = NewGO<Weapon>(0, "weapon");
+	weapon->game = this;        //撃つ処理が、敵の一覧を見られるようにする。
+
+	////敵を1、プレイヤーの前方に出す
+	/*enemy = NewGO<Enemy>(0, "enemy");
+	enemy->SetPosition(Vector3(0.0f, 0.0f, 500.0f));*/
+
+	//敵を並べて出す。
+	const Vector3 enemyPos[enemyNum] = {
+	{ 2400.0f,   0.0f, -2500.0f },{ -2000.0f,   0.0f, -2300.0f },
+	{ 2000.0f, 400.0f, -1110.0f },{ 2780.0f, 400.0f,  -930.0f },
+	{ -2740.0f, 400.0f, -1230.0f },{ -2800.0f, 400.0f,  -590.0f },
+	{ 1520.0f, 400.0f,   750.0f },{ 2180.0f, 400.0f,   220.0f },{ 2490.0f, 400.0f, 650.0f },
+	{ -1540.0f, 400.0f,   360.0f },{ -1840.0f, 400.0f,   -30.0f },{ -2350.0f, 400.0f,  60.0f },
+	{ 2260.0f, 650.0f,  2720.0f },{ 2680.0f, 650.0f,  2050.0f },
+	{ 2030.0f, 650.0f,  2500.0f },{ 2140.0f, 650.0f,  1650.0f },
+	{ -2030.0f, 650.0f,  2150.0f },{ -2570.0f, 650.0f,  1830.0f },
+	{ -2200.0f, 650.0f,  1800.0f },{ -2370.0f, 650.0f,  1990.0f },
+	{ -580.0f, 150.0f,  -690.0f },{ 80.0f, 150.0f,    90.0f },
+	{ 650.0f, 150.0f,  -650.0f },{ 160.0f, 150.0f,  -650.0f },{ 500.0f, 150.0f, -50.0f },
+	{ 360.0f, 650.0f,  2050.0f },{ -480.0f, 650.0f,  2200.0f },
+	{ -190.0f, 650.0f,  2150.0f },{ -730.0f, 650.0f,  1980.0f },{ 820.0f, 650.0f, 2060.0f },
+	};
+	for (int i = 0; i < enemyNum; i++) {
+		enemy[i] = NewGO<Enemy>(0, "enemy");
+		enemy[i]->SetPosition(enemyPos[i]);
+	}
+
+	//エメラルドのオブジェクトを作る。
+	const Vector3 emeraldPos[10] = {
+	{ 1700.0f,  130.0f, -2500.0f },
+	{ -1700.0f, 130.0f, -2500.0f },
+	{ 2350.0f,  530.0f,  -950.0f },
+	{ -2350.0f, 530.0f,  -950.0f },
+	{ 2050.0f,  530.0f,   650.0f },
+	{ -2050.0f, 530.0f,   650.0f },
+	{ 2350.0f,  780.0f,  2300.0f },
+	{ -2350.0f, 780.0f,  2300.0f },
+	{ 0.0f, 320.0f,  -300.0f },
+	{ 0.0f, 780.0f,  2450.0f },
+	};
+	for (int i = 0; i < 10; i++) {
+		emerald[i] = NewGO<Emerald>(0, "emerald");
+		emerald[i]->position = emeraldPos[i];
+	}
+
+	//for (int i = 0; i < 10; i++) {
+	//	emerald[i] = NewGO<Emerald>(0, "emerald");
+	//	//仮の配置。x方向に100ずつずらして一列に並べる。
+	//	emerald[i]->position = Vector3(500.0f - 100.0f * i, 150.0f, -200.0f);
+	//}
 
 	//背景のオブジェクトを作る。
 	backGround = NewGO<BackGround>(0);
 
-	
+	//照準を読み込む。
+	spriteRender.Init("Assets/sprite/crosshair.dds", 64.0f, 64.0f);
+
+	//脱出地点を指す矢印を読み込む。
+	arrowSpriteRender.Init("Assets/sprite/escape_arrow.DDS", 128.0f, 128.0f);
+	arrowSpriteRender.SetPosition(Vector3(0.0f, 380.0f, 0.0f));
+
+	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/inGame.wav");
+	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/escapeBgm.wav");
+	inGamebgm = NewGO<SoundSource>(0);
+	inGamebgm->Init(0);
+	inGamebgm->Play(true);
 }
 
 Game::~Game()
@@ -26,7 +104,29 @@ Game::~Game()
 	DeleteGO(gameCamera);
 	//背景を削除する。
 	DeleteGO(backGround);
-	
+	//BGMを削除する。
+	if (inGamebgm != nullptr) {
+		DeleteGO(inGamebgm);
+	}
+	if (escapeBgm != nullptr) {
+		DeleteGO(escapeBgm);
+	}
+	//ウェポンを削除する。
+	DeleteGO(weapon);
+
+	/*Enemy* e = FindGO<Enemy>("enemy");
+	if (e != nullptr) {
+		DeleteGO(e);
+	}*/
+
+	for (int i = 0; i < enemyNum; i++) {
+		DeleteGO(enemy[i]);
+	}
+
+	//エメラルドを削除する。
+	for (int i = 0; i < 10; i++) {
+		DeleteGO(emerald[i]);
+	}
 }
 
 bool Game::Start()
@@ -36,10 +136,128 @@ bool Game::Start()
 
 void Game::Update()
 {
-	// g_renderingEngine->DisableRaytracing();
+	//エメラルドを10個集めたら、倒した敵を復活させる(1回だけ)。
+	if (player->emeraldCount >= totalEmerald && enemiesRevived == false) {
+		enemiesRevived = true;
+
+		//探索のBGMを止めて、脱出のBGMに切り替える。
+		DeleteGO(inGamebgm);
+		inGamebgm = nullptr;
+		escapeBgm = NewGO<SoundSource>(0);
+		escapeBgm->Init(2);
+		escapeBgm->Play(true);
+
+		for (int i = 0; i < enemyNum; i++) {
+			if (enemy[i]->IsDead()) {
+				enemy[i]->Revive();
+			}
+		}
+	}
+
+	//エメラルドを10個集めたら、残り時間を減らす。
+	if (player->emeraldCount >= totalEmerald) {
+		remainingTime -= g_gameTime->GetFrameDeltaTime();
+	}
+
+	//ゲームオーバー条件：HPが0以下、または時間切れ。
+	if (player->hp <= 0 || remainingTime <= 0.0f) {
+		NewGO<GameOver>(0, "gameOver");
+		//自身を削除する。
+		DeleteGO(this);
+		return;
+	}
+
+	//脱出エリアの中にいるか調べる。
+	const Vector3& pos = player->position;
+	bool inEscapeArea =
+		pos.x >= escapeAreaMin.x && pos.x <= escapeAreaMax.x &&
+		pos.y >= escapeAreaMin.y && pos.y <= escapeAreaMax.y &&
+		pos.z >= escapeAreaMin.z && pos.z <= escapeAreaMax.z;
+
+	//クリア条件：エメラルドを10個集めていて、かつ脱出エリアの中にいる。
+	if (player->emeraldCount >= totalEmerald && inEscapeArea) {
+		NewGO<GameClear>(0, "gameClear");
+		//自身を削除する。
+		DeleteGO(this);
+		return;
+	}
+
+	g_renderingEngine->DisableRaytracing();
+
+	spriteRender.Update();
+
+	//エメラルドを10個集めたら、脱出地点を指す矢印を更新する。
+	if (player->emeraldCount >= totalEmerald) {
+		Vector3 toEscape = (escapeAreaMin + escapeAreaMax) * 0.5f - player->position;
+		toEscape.y = 0.0f;
+		Vector3 forward = g_camera3D->GetForward();
+		forward.y = 0.0f;
+
+		//正面から見て、脱出地点が右にずれているほど+の角度になる。
+		float angle = atan2f(toEscape.Dot(g_camera3D->GetRight()), toEscape.Dot(forward));
+		Quaternion rot;
+		rot.SetRotationDeg(Vector3::AxisZ, -angle * 57.29578f);
+		arrowSpriteRender.SetRotation(rot);
+		arrowSpriteRender.Update();
+	}
+
+	//wchar_t text[128]; //座標を表示
+	//swprintf_s(
+	//	text,
+	//	L" %.1f, %.1f, %.1f",
+	//	player->position.x,
+	//	player->position.y,
+	//	player->position.z
+	//);
+	/*fontRender.SetText(text);
+	fontRender.SetPosition({ -950.0f,200.0f,0.0f });
+	fontRender.SetColor(g_vec4White);*/
+
+	wchar_t timeText[64]; //制限時間表示
+	swprintf_s(timeText, L"TIME: %d", (int)remainingTime);
+	timeFontRender.SetText(timeText);
+	timeFontRender.SetPosition({ 600.0f, 450.0f, 0.0f });
+	timeFontRender.SetColor(g_vec4White);
+
+
+	wchar_t emeraldText[64]; //集めたエメラルドの数表示
+	swprintf_s(emeraldText, L"EMERALD: %d / %d", player->emeraldCount, totalEmerald);
+	emeraldFontRender.SetText(emeraldText);
+	emeraldFontRender.SetPosition({ 600.0f, 520.0f, 0.0f });
+	emeraldFontRender.SetColor(g_vec4White);
+
+	//HPの表示。
+	int hp = player->hp;
+	if (hp < 0) {
+		hp = 0;     //0より小さい数は出さない。
+	}
+	wchar_t hpText[64];
+	swprintf_s(hpText, L"HP: %d / %d", hp, player->maxHp);
+	hpFontRender.SetText(hpText);
+	hpFontRender.SetPosition({ -950.0f, 520.0f, 0.0f });
+	//HPが少なくなったら赤くする。
+	if (hp <= 30) {
+		hpFontRender.SetColor(Vector4(1.0f, 0.2f, 0.2f, 1.0f));
+	}
+	else {
+		hpFontRender.SetColor(g_vec4White);
+	}
 }
 
 void Game::Render(RenderContext& rc)
 {
+	spriteRender.Draw(rc);
+	fontRender.Draw(rc);
+	hpFontRender.Draw(rc);
+	emeraldFontRender.Draw(rc);
+	
+	//エメラルドを10個集めたら、制限時間を表示する。
+	if (player->emeraldCount >= totalEmerald) {
+		timeFontRender.Draw(rc);
+	}
 
+	if (player->emeraldCount >= totalEmerald) {
+		timeFontRender.Draw(rc);
+		arrowSpriteRender.Draw(rc);
+	}
 }

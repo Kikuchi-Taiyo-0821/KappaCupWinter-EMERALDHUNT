@@ -7,10 +7,13 @@ public:
 	~GameCamera();
 	bool Start();
 	void Update();
+
+	//視点方向を取得
+	const Vector3& GetLookDir() const { return m_lookDir; }
 	/////////////////////////////////////
 	//メンバ変数
 	/////////////////////////////////////
 	Player* m_player;	//プレイヤー。
-	Vector3 m_toCameraPos;	//注視点から視点に向かうベクトル。
+	Vector3 m_lookDir;	//視点方向
 };
 
