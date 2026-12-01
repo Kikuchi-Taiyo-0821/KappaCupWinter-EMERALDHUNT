@@ -18,7 +18,7 @@ Weapon::Weapon()
     g_soundEngine->ResistWaveFileBank(3, "Assets/sound/hit.wav");
 
     //マズルフラッシュを登録する
-    flashSprite.Init("Assets/sprite/muzzle_flash.DDS", 320.0f, 320.0f);
+    flashSprite.Init("Assets/sprite/muzzle_flash.DDS", 400.0f, 400.0f);
     flashSprite.SetPosition(flashPos);
 }
 
@@ -59,11 +59,6 @@ void Weapon::Update()
         fireTimer = fireInterval;
 
         flashTimer = flashTime;
-        float sc = 0.8f + (rand() % 50) / 100.0f;                //0.8〜1.3倍
-        Quaternion fr;
-        fr.SetRotationDeg(Vector3::AxisZ, (float)(rand() % 360));
-        flashSprite.SetScale(Vector3(sc, sc, 1.0f));
-        flashSprite.SetRotation(fr);
         flashSprite.Update();
 
         SoundSource* se = NewGO<SoundSource>(0);

@@ -32,6 +32,6 @@ public:
 	float m_tiltDeg = 0.0f;
 	float m_yawDeg = 0.0f;
 
-	Vector3 flashPos = Vector3(125.0f, -120.0f, 0.0f);  //画面上の位置(銃口のあたり)
+	Vector3 flashPos = Vector3(280.0f, -146.0f, 0.0f);  //画面上の位置(銃口のあたり)
 };
 
