@@ -12,10 +12,13 @@ public:
 	void Shoot();                       //撃つ。
 
 	ModelRender modelRender;
+	SpriteRender flashSprite;           //マズルフラッシュ
 	GameCamera* gameCamera = nullptr;
 	Game* game = nullptr;       //敵の一覧を持っているゲーム本体。
 
 	float fireTimer = 0.0f;             //連射の間隔用。
+	float flashTimer = 0.0f;            //表示している残り時間
+	const float flashTime = 0.06f;      //光っている時間(秒)
 	const float fireInterval = 0.2f;    //0.2秒に1発。
 	const float range = 5000.0f;        //射程。
 	const int damage = 1;               //1発のダメージ。
@@ -24,8 +27,11 @@ public:
 	bool prevShootKey = false;
 
 	//カメラから見たモデルの位置
-	Vector3 m_offset = Vector3(6.0f, -44.0f, 74.0f);
-	float m_tiltDeg = -84.0f;
+	//Vector3 m_offset = Vector3(6.0f, -44.0f, 74.0f);
+	Vector3 m_offset = Vector3(15.0f, -14.0f, 0.0f);
+	float m_tiltDeg = 0.0f;
 	float m_yawDeg = 0.0f;
+
+	Vector3 flashPos = Vector3(125.0f, -120.0f, 0.0f);  //画面上の位置(銃口のあたり)
 };
 

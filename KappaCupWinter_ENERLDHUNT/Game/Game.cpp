@@ -89,6 +89,33 @@ Game::Game()
 	arrowSpriteRender.Init("Assets/sprite/escape_arrow.DDS", 128.0f, 128.0f);
 	arrowSpriteRender.SetPosition(Vector3(0.0f, 380.0f, 0.0f));
 
+	//脱出地点を示すリングを読み込む。
+	escapeRingRender.Init("Assets/stage/EscapeRing.tkm");
+	Vector3 ringPos = (escapeAreaMin + escapeAreaMax) * 0.5f;
+	ringPos.y = 0.0f;
+	escapeRingRender.SetPosition(ringPos);
+
+	hpFrameSprite.Init("Assets/sprite/ui_hp_frame.DDS", 640.0f, 96.0f);
+	hpFrameSprite.SetPosition(Vector3(-620.0f, 472.0f, 0.0f));
+	hpFrameSprite.Update();
+
+	hpTrackSprite.Init("Assets/sprite/ui_hp_track.DDS", 470.0f, 36.0f);
+	hpTrackSprite.SetPivot(Vector2(0.0f, 0.5f));      //左端を基準にする
+	hpTrackSprite.SetPosition(Vector3(-790.0f, 472.0f, 0.0f));
+	hpTrackSprite.Update();
+
+	hpBarSprite.Init("Assets/sprite/ui_hp_bar.DDS", 470.0f, 36.0f);
+	hpBarSprite.SetPivot(Vector2(0.0f, 0.5f));
+	hpBarSprite.SetPosition(Vector3(-790.0f, 472.0f, 0.0f));
+
+	emeraldFrameSprite.Init("Assets/sprite/ui_emerald_frame.DDS", 520.0f, 96.0f);
+	emeraldFrameSprite.SetPosition(Vector3(680.0f, 472.0f, 0.0f));
+	emeraldFrameSprite.Update();
+
+	timeFrameSprite.Init("Assets/sprite/ui_time_frame.DDS", 520.0f, 80.0f);
+	timeFrameSprite.SetPosition(Vector3(680.0f, 374.0f, 0.0f));
+	timeFrameSprite.Update();
+
 	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/inGame.wav");
 	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/escapeBgm.wav");
 	inGamebgm = NewGO<SoundSource>(0);
@@ -199,6 +226,11 @@ void Game::Update()
 		rot.SetRotationDeg(Vector3::AxisZ, -angle * 57.29578f);
 		arrowSpriteRender.SetRotation(rot);
 		arrowSpriteRender.Update();
+
+		escapeRingTimer += g_gameTime->GetFrameDeltaTime();
+		float s = 1.0f + 0.04f * sinf(escapeRingTimer * 3.0f);   // ゆっくり脈打つ
+		escapeRingRender.SetScale(Vector3(s, s, s));
+		escapeRingRender.Update();
 	}
 
 	//wchar_t text[128]; //座標を表示
@@ -213,51 +245,91 @@ void Game::Update()
 	fontRender.SetPosition({ -950.0f,200.0f,0.0f });
 	fontRender.SetColor(g_vec4White);*/
 
-	wchar_t timeText[64]; //制限時間表示
-	swprintf_s(timeText, L"TIME: %d", (int)remainingTime);
+	//wchar_t timeText[64]; //制限時間表示
+	//swprintf_s(timeText, L"TIME: %d", (int)remainingTime);
+	//timeFontRender.SetText(timeText);
+	//timeFontRender.SetPosition({ 600.0f, 450.0f, 0.0f });
+	//timeFontRender.SetColor(g_vec4White);
+
+
+	//wchar_t emeraldText[64]; //集めたエメラルドの数表示
+	//swprintf_s(emeraldText, L"EMERALD: %d / %d", player->emeraldCount, totalEmerald);
+	//emeraldFontRender.SetText(emeraldText);
+	//emeraldFontRender.SetPosition({ 600.0f, 520.0f, 0.0f });
+	//emeraldFontRender.SetColor(g_vec4White);
+
+	////HPの表示。
+	//int hp = player->hp;
+	//if (hp < 0) {
+	//	hp = 0;     //0より小さい数は出さない。
+	//}
+	//wchar_t hpText[64];
+	//swprintf_s(hpText, L"HP: %d / %d", hp, player->maxHp);
+	//hpFontRender.SetText(hpText);
+	//hpFontRender.SetPosition({ -950.0f, 520.0f, 0.0f });
+	////HPが少なくなったら赤くする。
+	//if (hp <= 30) {
+	//	hpFontRender.SetColor(Vector4(1.0f, 0.2f, 0.2f, 1.0f));
+	//}
+	//else {
+	//	hpFontRender.SetColor(g_vec4White);
+	//}
+
+	//制限時間(枠に「TIME」があるので数字だけ)
+	wchar_t timeText[64];
+	swprintf_s(timeText, L"%d", (int)remainingTime);
 	timeFontRender.SetText(timeText);
-	timeFontRender.SetPosition({ 600.0f, 450.0f, 0.0f });
+	timeFontRender.SetPosition({ 780.0f, 400.0f, 0.0f });
 	timeFontRender.SetColor(g_vec4White);
 
-
-	wchar_t emeraldText[64]; //集めたエメラルドの数表示
-	swprintf_s(emeraldText, L"EMERALD: %d / %d", player->emeraldCount, totalEmerald);
+	//エメラルド(枠に「EMERALD」があるので数字だけ)
+	wchar_t emeraldText[64];
+	swprintf_s(emeraldText, L"%d / %d", player->emeraldCount, totalEmerald);
 	emeraldFontRender.SetText(emeraldText);
-	emeraldFontRender.SetPosition({ 600.0f, 520.0f, 0.0f });
+	emeraldFontRender.SetPosition({ 760.0f, 498.0f, 0.0f });
 	emeraldFontRender.SetColor(g_vec4White);
 
-	//HPの表示。
-	int hp = player->hp;
-	if (hp < 0) {
-		hp = 0;     //0より小さい数は出さない。
-	}
-	wchar_t hpText[64];
-	swprintf_s(hpText, L"HP: %d / %d", hp, player->maxHp);
-	hpFontRender.SetText(hpText);
-	hpFontRender.SetPosition({ -950.0f, 520.0f, 0.0f });
-	//HPが少なくなったら赤くする。
-	if (hp <= 30) {
-		hpFontRender.SetColor(Vector4(1.0f, 0.2f, 0.2f, 1.0f));
-	}
-	else {
-		hpFontRender.SetColor(g_vec4White);
-	}
+	//HPバー(HPの割合に合わせて横に縮める)
+	float hpRate = (float)player->hp / (float)player->maxHp;
+	if (hpRate < 0.001f) hpRate = 0.001f;
+	if (hpRate > 1.0f)   hpRate = 1.0f;
+	hpBarSprite.SetScale(Vector3(hpRate, 1.0f, 1.0f));
+	hpBarSprite.Update();
 }
 
 void Game::Render(RenderContext& rc)
 {
 	spriteRender.Draw(rc);
 	fontRender.Draw(rc);
-	hpFontRender.Draw(rc);
+
+	//HP(下地→バー→枠の順に描く)
+	hpTrackSprite.Draw(rc);
+	hpBarSprite.Draw(rc);
+	hpFrameSprite.Draw(rc);
+
+	//エメラルド
+	emeraldFrameSprite.Draw(rc);
 	emeraldFontRender.Draw(rc);
+
+	//hpFontRender.Draw(rc);
+	//emeraldFontRender.Draw(rc);
 	
 	//エメラルドを10個集めたら、制限時間を表示する。
-	if (player->emeraldCount >= totalEmerald) {
+	/*if (player->emeraldCount >= totalEmerald) {
 		timeFontRender.Draw(rc);
 	}
 
 	if (player->emeraldCount >= totalEmerald) {
 		timeFontRender.Draw(rc);
 		arrowSpriteRender.Draw(rc);
+		escapeRingRender.Draw(rc);
+	}*/
+
+	//10個集めたら、時間・矢印・リングを出す。
+	if (player->emeraldCount >= totalEmerald) {
+		timeFrameSprite.Draw(rc);
+		timeFontRender.Draw(rc);
+		arrowSpriteRender.Draw(rc);
+		escapeRingRender.Draw(rc);
 	}
 }
