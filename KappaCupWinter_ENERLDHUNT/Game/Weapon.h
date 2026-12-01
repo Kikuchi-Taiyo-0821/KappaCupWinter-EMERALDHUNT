@@ -28,7 +28,7 @@ public:
 
 	//カメラから見たモデルの位置
 	//Vector3 m_offset = Vector3(6.0f, -44.0f, 74.0f);
-	Vector3 m_offset = Vector3(15.0f, -14.0f, 0.0f);
+	Vector3 m_offset = Vector3(13.0f, -5.0f, 0.0f);
 	float m_tiltDeg = 0.0f;
 	float m_yawDeg = 0.0f;
 
