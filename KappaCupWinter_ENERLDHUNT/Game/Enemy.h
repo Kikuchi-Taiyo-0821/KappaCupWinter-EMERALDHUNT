@@ -21,11 +21,14 @@ private:
         enEnemyState_Idle,      //待機(プレイヤーが遠い)。
         enEnemyState_Chase,     //追跡。
         enEnemyState_Attack,    //攻撃。
+        enEnemyState_Search,    //見失った。その場で探す。
+        enEnemyState_Return,    //元の場所に戻る。
     };
 
     void Move();
     void Rotation();
     void Attack();
+    void MoveToSpawn();
     void ManageState();
 
     ModelRender modelRender;
@@ -51,6 +54,10 @@ private:
     float moveSpeed = 400.0f;          //歩く速さ。
     //float moveSpeed = 0.0f;             //確認用。
     float sightRange = 1500.0f;         //この距離まで近づかれたら追いかけ始める。
+    float giveUpRange = 2000.0f;        //この距離より遠くに行かれたら追跡をやめる(sightRangeより大きくする)。
+    float loseTime = 3.0f;              //見失ってから、この秒数たったら元の場所に戻り始める。
+    float loseTimer = 0.0f;
+    Vector3 toSpawn;                    //元の場所への向き(水平、長さ1)。
     float attackRange = 120.0f;         //この距離まで近づいたら攻撃する。
     float attackInterval = 1.0f;        //攻撃の間隔(秒)。
     float attackTimer = 0.0f;

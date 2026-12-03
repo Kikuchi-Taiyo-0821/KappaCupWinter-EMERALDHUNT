@@ -50,6 +50,9 @@ void Enemy::Update()
     else if (state == enEnemyState_Attack) {
         Attack();
     }
+    else if (state == enEnemyState_Return) {
+        MoveToSpawn();
+    }
     /*else {
         Attack();
     }*/
@@ -75,7 +78,7 @@ void Enemy::Update()
     if (!sleeping) {
         //階段などの段差で進めなくなったら、ジャンプして乗り越える。
         //(キャラクターコントローラーは段差を登れないため。)
-        if (state == enEnemyState_Chase && characterController.IsOnGround()) {
+        if ((state == enEnemyState_Chase || state == enEnemyState_Return) && characterController.IsOnGround()) {
             Vector3 moved = position - lastPos;
             moved.y = 0.0f;
             if (moved.Length() < moveSpeed / 60.0f * 0.3f) {
@@ -97,7 +100,10 @@ void Enemy::Update()
         position = characterController.Execute(velocity, 1.0f / 60.0f);
     }
 
-    if (state != enEnemyState_Idle) {
+    if (state == enEnemyState_Return) {
+        rotation.SetRotationYFromDirectionXZ(toSpawn);  //戻るときは進む向きを向く。
+    }
+    else if (state != enEnemyState_Idle) {
         Rotation();
     }
 
@@ -108,20 +114,66 @@ void Enemy::Update()
 
 void Enemy::ManageState()
 {
-    if (distance > sightRange) {
-        state = enEnemyState_Idle;
-        return;
-    }
-
-    if (distance < attackRange) {
-        //攻撃の距離に入った。
-        if (state != enEnemyState_Attack) {
-            attackTimer = 0.5f;     //着いてから0.5秒後に最初の攻撃。
+    switch (state) {
+    case enEnemyState_Idle:
+        //プレイヤーが範囲に入ったら追跡する。
+        if (distance <= sightRange) {
+            state = enEnemyState_Chase;
         }
-        state = enEnemyState_Attack;
-    }
-    else {
-        state = enEnemyState_Chase;
+        break;
+
+    case enEnemyState_Chase:
+        if (distance > giveUpRange) {
+            //遠くに行かれた。見失う。
+            state = enEnemyState_Search;
+            loseTimer = 0.0f;
+        }
+        else if (distance < attackRange) {
+            //攻撃の距離に入った。
+            attackTimer = 0.5f;       //着いてから0.5秒後に最初の攻撃。
+            state = enEnemyState_Attack;
+        }
+        break;
+
+    case enEnemyState_Attack:
+        if (distance > giveUpRange) {
+            state = enEnemyState_Search;
+            loseTimer = 0.0f;
+        }
+        else if (distance >= attackRange) {
+            //離れられたので、また追いかける。
+            state = enEnemyState_Chase;
+        }
+        break;
+
+    case enEnemyState_Search:
+        if (distance <= sightRange) {
+            //また見つけた。
+            state = enEnemyState_Chase;
+            break;
+        }
+        //その場で探す。一定時間たったら戻り始める。
+        loseTimer += g_gameTime->GetFrameDeltaTime();
+        if (loseTimer >= loseTime) {
+            state = enEnemyState_Return;
+        }
+        break;
+
+    case enEnemyState_Return:
+        if (distance <= sightRange) {
+            //戻る途中でまた見つけた。
+            state = enEnemyState_Chase;
+            break;
+        }
+        {
+            //元の場所に着いたら待機に戻る。
+            Vector3 diff = spawnPosition - position;
+            diff.y = 0.0f;
+            if (diff.Length() < 50.0f) {
+                state = enEnemyState_Idle;
+            }
+        }
+        break;
     }
 }
 
@@ -130,6 +182,18 @@ void Enemy::Move()
     //プレイヤーに向かう速度を決める。実際の移動はUpdate()でぶつかり判定つきで行う。
     velocity.x = toPlayer.x * moveSpeed;
     velocity.z = toPlayer.z * moveSpeed;
+}
+
+void Enemy::MoveToSpawn()
+{
+    //元の場所に向かう速度を決める。
+    toSpawn = spawnPosition - position;
+    toSpawn.y = 0.0f;
+    if (toSpawn.Length() > 0.0f) {
+        toSpawn.Normalize();
+    }
+    velocity.x = toSpawn.x * moveSpeed;
+    velocity.z = toSpawn.z * moveSpeed;
 }
 
 void Enemy::Attack()
