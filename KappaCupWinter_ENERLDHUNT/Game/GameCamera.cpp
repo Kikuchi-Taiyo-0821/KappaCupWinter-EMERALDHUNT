@@ -38,7 +38,7 @@ void GameCamera::Update()
     //視点(カメラの位置)はプレイヤーの目の高さ。
 
     Vector3 pos = m_player->position;
-    pos.y += 130.0f;    //※モデルの身長に合わせて調整。
+    pos.y += 150.0f;    //※モデルの身長に合わせて調整。
 
     Vector3 lookDirOld = m_lookDir;
 
