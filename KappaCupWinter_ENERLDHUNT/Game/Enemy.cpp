@@ -4,8 +4,8 @@
 
 Enemy::Enemy()
 {
-    //※仮のモデル。使えるtkmがあればファイル名を差し替える。
-    modelRender.Init("Assets/modelData/unityChan.tkm");
+    //接近型ロボットのモデル。
+    modelRender.Init("Assets/modelData/robot.tkm");
 }
 
 Enemy::~Enemy()
@@ -73,6 +73,27 @@ void Enemy::Update()
     //地面に付いていて待機中なら、物理計算を省く(FPS対策)。
     bool sleeping = (state == enEnemyState_Idle) && characterController.IsOnGround();
     if (!sleeping) {
+        //階段などの段差で進めなくなったら、ジャンプして乗り越える。
+        //(キャラクターコントローラーは段差を登れないため。)
+        if (state == enEnemyState_Chase && characterController.IsOnGround()) {
+            Vector3 moved = position - lastPos;
+            moved.y = 0.0f;
+            if (moved.Length() < moveSpeed / 60.0f * 0.3f) {
+                stuckTimer += g_gameTime->GetFrameDeltaTime();
+                if (stuckTimer > 0.2f) {
+                    velocity.y = 240.0f;    //プレイヤーのジャンプと同じ強さ。
+                    stuckTimer = 0.0f;
+                }
+            }
+            else {
+                stuckTimer = 0.0f;
+            }
+        }
+        else {
+            stuckTimer = 0.0f;
+        }
+        lastPos = position;
+
         position = characterController.Execute(velocity, 1.0f / 60.0f);
     }
 

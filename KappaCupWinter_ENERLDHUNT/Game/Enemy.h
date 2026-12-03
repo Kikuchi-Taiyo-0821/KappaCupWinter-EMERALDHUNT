@@ -33,6 +33,8 @@ private:
     Vector3 position;
     Vector3 spawnPosition;                     //復活する位置。
     Vector3 velocity;                          //移動の速度(重力を含む)。
+    Vector3 lastPos;                           //前のフレームの位置(進めているか調べる用)。
+    float stuckTimer = 0.0f;                   //進めない状態が続いた時間。
     Quaternion rotation;
     Player* player = nullptr;
     EnEnemyState state = enEnemyState_Idle;
