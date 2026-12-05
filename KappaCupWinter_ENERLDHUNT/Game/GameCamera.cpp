@@ -20,7 +20,7 @@ bool GameCamera::Start()
 
 	//FPSは近くのものが見えるから、ニアクリップは小さめに
 	g_camera3D->SetNear(1.0f);
-	g_camera3D->SetFar(5000.0f);
+	g_camera3D->SetFar(50000.0f);
 	return true;
 
 	
