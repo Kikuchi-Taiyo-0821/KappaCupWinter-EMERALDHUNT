@@ -156,6 +156,8 @@ void Enemy::ManageState()
         loseTimer += g_gameTime->GetFrameDeltaTime();
         if (loseTimer >= loseTime) {
             state = enEnemyState_Return;
+            returnBestDist = 100000.0f;
+            returnStuckTimer = 0.0f;
         }
         break;
 
@@ -163,6 +165,37 @@ void Enemy::ManageState()
         if (distance <= sightRange) {
             //戻る途中でまた見つけた。
             state = enEnemyState_Chase;
+
+            //元の場所までの距離。
+            Vector3 diff = spawnPosition - position;
+            diff.y = 0.0f;
+            float spawnDist = diff.Length();
+
+            if (spawnDist < 50.0f) {
+                state = enEnemyState_Idle;  //元の場所に着いたら待機に戻る。
+                break;
+            }
+
+            //元の場所に近づけているか調べる。
+            if (spawnDist < returnBestDist - 10.0f) {
+                //10cm以上、今までで一番近づけた。
+                returnBestDist = spawnDist;
+                returnStuckTimer = 0.0f;
+            }
+            else {
+                //近づけていない(壁に引っかかっているなど)。
+                returnStuckTimer += g_gameTime->GetFrameDeltaTime();
+                if (returnStuckTimer >= warpTime) {
+                    //ワープして元の場所に戻す。
+                    position = spawnPosition;
+                    characterController.SetPosition(position);
+                    velocity.x = 0.0f;
+                    velocity.y = 0.0f;
+                    velocity.z = 0.0f;
+                    lastPos = position;
+                    state = enEnemyState_Idle;
+                }
+            }
             break;
         }
         {

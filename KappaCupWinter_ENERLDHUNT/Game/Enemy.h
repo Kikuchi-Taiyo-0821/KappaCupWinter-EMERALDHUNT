@@ -57,6 +57,9 @@ private:
     float giveUpRange = 2000.0f;        //この距離より遠くに行かれたら追跡をやめる(sightRangeより大きくする)。
     float loseTime = 3.0f;              //見失ってから、この秒数たったら元の場所に戻り始める。
     float loseTimer = 0.0f;
+    float warpTime = 5.0f;              //戻る途中で、この秒数たっても元の場所に近づけなければワープする。
+    float returnBestDist = 0.0f;        //戻る途中で、元の場所に一番近づけた距離。
+    float returnStuckTimer = 0.0f;      //元の場所に近づけていない時間。
     Vector3 toSpawn;                    //元の場所への向き(水平、長さ1)。
     float attackRange = 120.0f;         //この距離まで近づいたら攻撃する。
     float attackInterval = 1.0f;        //攻撃の間隔(秒)。
