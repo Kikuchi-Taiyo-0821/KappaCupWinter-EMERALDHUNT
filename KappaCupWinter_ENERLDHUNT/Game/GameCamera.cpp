@@ -48,14 +48,14 @@ void GameCamera::Update()
 
     //Y軸周りの回転(左右を見る)。
     Quaternion qRot;
-    qRot.SetRotationDeg(Vector3::AxisY, 1.3f * x);
+    qRot.SetRotationDeg(Vector3::AxisY, 1.7f * x);
     qRot.Apply(m_lookDir);
 
     //X軸周りの回転(上下を見る)。
     Vector3 axisX;
     axisX.Cross(Vector3::AxisY, m_lookDir);
     axisX.Normalize();
-    qRot.SetRotationDeg(axisX, -1.3f * y);  //スティック上で上を向く。逆なら符号を外す。
+    qRot.SetRotationDeg(axisX, -1.7f * y);  //スティック上で上を向く。逆なら符号を外す。
     qRot.Apply(m_lookDir);
 
     //上下の回転の上限をチェック(真上・真下を向きすぎないように)。
