@@ -124,9 +124,12 @@ void Weapon::Shoot()
         static const float partY[5] = { 25.0f, 65.0f,  98.0f, 128.0f, 152.0f };
         static const float partR[5] = { 30.0f, 32.0f,  36.0f,  44.0f,  38.0f };
 
+        //敵の大きさに合わせて、球の高さと半径を変える。
+        float scale = enemy->GetHitScale();
+
         for (int p = 0; p < 5; p++) {
             Vector3 center = enemy->GetPosition();
-            center.y += partY[p];
+            center.y += partY[p] * scale;
 
             //視線方向に、どれだけ進んだ所が球に一番近いか。
             Vector3 toCenter = center - origin;
@@ -138,7 +141,7 @@ void Weapon::Shoot()
             //線上の一番近い点と、球の中心との距離。
             Vector3 closest = origin + dir * t;
             Vector3 diff = center - closest;
-            if (diff.Length() < partR[p]) {
+            if (diff.Length() < partR[p] * scale) {
                 hitDist = t;
                 hitEnemy = enemy;
             }

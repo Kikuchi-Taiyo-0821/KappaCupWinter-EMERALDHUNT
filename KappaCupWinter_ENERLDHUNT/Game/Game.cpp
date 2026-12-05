@@ -49,11 +49,16 @@ Game::Game()
 	{ 650.0f, 150.0f,  -650.0f },{ 160.0f, 150.0f,  -650.0f },{ 500.0f, 150.0f, -50.0f },
 	{ 360.0f, 650.0f,  2050.0f },{ -480.0f, 650.0f,  2200.0f },
 	{ -190.0f, 650.0f,  2150.0f },{ -730.0f, 650.0f,  1980.0f },{ 820.0f, 650.0f, 2060.0f },
+	{ 400.0f, 0.0f, -2700.0f },   //重量型ボス(起動前はスタート地点の横)。
 	};
 	for (int i = 0; i < enemyNum; i++) {
 		enemy[i] = NewGO<Enemy>(0, "enemy");
 		enemy[i]->SetPosition(enemyPos[i]);
 	}
+
+	//最後の1体を重量型ボスにして、エメラルドを集めるまで休止させる。
+	enemy[enemyNum - 1]->SetType(Enemy::enEnemyType_Heavy);
+	enemy[enemyNum - 1]->SetDormant(true);
 
 	//エメラルドのオブジェクトを作る。
 	const Vector3 emeraldPos[10] = {
@@ -173,6 +178,11 @@ void Game::Update()
 		escapeBgm = NewGO<SoundSource>(0);
 		escapeBgm->Init(2);
 		escapeBgm->Play(true);
+
+		//ボスを起動して、脱出地点の真ん中に配置する。
+		Vector3 bossPos = (escapeAreaMin + escapeAreaMax) * 0.5f;
+		bossPos.y = 0.0f;
+		enemy[enemyNum - 1]->Activate(bossPos);
 
 		for (int i = 0; i < enemyNum; i++) {
 			if (enemy[i]->IsDead()) {

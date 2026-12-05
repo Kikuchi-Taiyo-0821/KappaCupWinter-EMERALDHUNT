@@ -4,8 +4,6 @@
 
 Enemy::Enemy()
 {
-    //接近型ロボットのモデル。
-    modelRender.Init("Assets/modelData/robot.tkm");
 }
 
 Enemy::~Enemy()
@@ -17,7 +15,26 @@ Enemy::~Enemy()
 bool Enemy::Start()
 {
     player = FindGO<Player>("player");
-    characterController.Init(25.0f, 75.0f, position);
+
+    if (enemyType == enEnemyType_Heavy) {
+        //重量型ロボット。
+        modelRender.Init("Assets/modelData/robot_heavy.tkm");
+        characterController.Init(40.0f, 110.0f, position);
+        maxHp = 10;
+        m_hp = maxHp;
+        moveSpeed = 220.0f;
+        attackRange = 180.0f;
+        attackInterval = 1.5f;
+        attackDamage = 30;
+        hitScale = 1.4f;
+        sightRange = 800.0f;     //脱出地点に近づいたら起きる。
+        giveUpRange = 1300.0f;   //追跡をやめる距離(sightRangeより大きく)。
+    }
+    else {
+        //接近型ロボット
+        modelRender.Init("Assets/modelData/robot.tkm");
+        characterController.Init(25.0f, 75.0f, position);
+    }
     return true;
 }
 
@@ -28,6 +45,14 @@ void Enemy::Update()
     }*/
 
     if (isDead || player == nullptr) {
+        return;
+    }
+
+    //休止中は動かない(見た目だけ更新する)。
+    if (isDormant) {
+        modelRender.SetPosition(position);
+        modelRender.SetRotation(rotation);
+        modelRender.Update();
         return;
     }
 
@@ -162,51 +187,45 @@ void Enemy::ManageState()
         break;
 
     case enEnemyState_Return:
+    {
         if (distance <= sightRange) {
             //戻る途中でまた見つけた。
             state = enEnemyState_Chase;
+            break;
+        }
 
-            //元の場所までの距離。
-            Vector3 diff = spawnPosition - position;
-            diff.y = 0.0f;
-            float spawnDist = diff.Length();
+        //元の場所までの距離。
+        Vector3 diff = spawnPosition - position;
+        diff.y = 0.0f;
+        float spawnDist = diff.Length();
 
-            if (spawnDist < 50.0f) {
-                state = enEnemyState_Idle;  //元の場所に着いたら待機に戻る。
-                break;
-            }
+        if (spawnDist < 50.0f) {
+            state = enEnemyState_Idle;  //元の場所に着いたら待機に戻る。
+            break;
+        }
 
-            //元の場所に近づけているか調べる。
-            if (spawnDist < returnBestDist - 10.0f) {
-                //10cm以上、今までで一番近づけた。
-                returnBestDist = spawnDist;
-                returnStuckTimer = 0.0f;
-            }
-            else {
-                //近づけていない(壁に引っかかっているなど)。
-                returnStuckTimer += g_gameTime->GetFrameDeltaTime();
-                if (returnStuckTimer >= warpTime) {
-                    //ワープして元の場所に戻す。
-                    position = spawnPosition;
-                    characterController.SetPosition(position);
-                    velocity.x = 0.0f;
-                    velocity.y = 0.0f;
-                    velocity.z = 0.0f;
-                    lastPos = position;
-                    state = enEnemyState_Idle;
-                }
+        //元の場所に近づけているか調べる。
+        if (spawnDist < returnBestDist - 10.0f) {
+            //10cm以上、今までで一番近づけた。
+            returnBestDist = spawnDist;
+            returnStuckTimer = 0.0f;
+        }
+        else {
+            //近づけていない(壁に引っかかっているなど)。
+            returnStuckTimer += g_gameTime->GetFrameDeltaTime();
+            if (returnStuckTimer >= warpTime) {
+                //ワープして元の場所に戻す。
+                position = spawnPosition;
+                characterController.SetPosition(position);
+                velocity.x = 0.0f;
+                velocity.y = 0.0f;
+                velocity.z = 0.0f;
+                lastPos = position;
+                state = enEnemyState_Idle;
             }
             break;
         }
-        {
-            //元の場所に着いたら待機に戻る。
-            Vector3 diff = spawnPosition - position;
-            diff.y = 0.0f;
-            if (diff.Length() < 50.0f) {
-                state = enEnemyState_Idle;
-            }
         }
-        break;
     }
 }
 
@@ -249,7 +268,7 @@ void Enemy::Rotation()
 
 void Enemy::Damage(int damage)
 {
-    if (isDead) {
+    if (isDead || isDormant) {
         return;
     }
 
@@ -274,6 +293,17 @@ void Enemy::Revive()
     characterController.SetPosition(position);
     state = enEnemyState_Idle;
     attackTimer = 0.0f;
+}
+
+void Enemy::Activate(const Vector3& pos)
+{
+    isDormant = false;
+    position = pos;
+    spawnPosition = pos;                    //ここが持ち場になる。
+    characterController.SetPosition(position);
+    velocity = Vector3::Zero;
+    lastPos = position;
+    state = enEnemyState_Idle;
 }
 
 void Enemy::Render(RenderContext& rc)

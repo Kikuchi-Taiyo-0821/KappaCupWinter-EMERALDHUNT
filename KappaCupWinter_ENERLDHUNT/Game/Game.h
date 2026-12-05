@@ -26,7 +26,7 @@ public:
 	SoundSource* escapeBgm = nullptr;
 	Weapon* weapon;
 	//Enemy* enemy;
-	static const int enemyNum = 30;     //敵の数。
+	static const int enemyNum = 31;     //敵の数。
 	Enemy* enemy[enemyNum];
 	Emerald* emerald[10];
 	FontRender fontRender;              //座標表示用

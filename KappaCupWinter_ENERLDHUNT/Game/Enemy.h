@@ -16,6 +16,19 @@ public:
     bool IsDead() const { return isDead; }
     void Revive();
 
+    //敵の種類。NewGOしたあと(Startの前)にSetTypeで決める。
+    enum EnEnemyType {
+        enEnemyType_Normal,     //接近型。
+        enEnemyType_Heavy,      //重量型(ボス)。
+    };
+    void SetType(EnEnemyType type) { enemyType = type; }
+    float GetHitScale() const { return hitScale; }   //当たり判定の大きさ(接近型が1.0)。
+
+    //休止中(動かず、攻撃もされない)にする。
+    void SetDormant(bool dormant) { isDormant = dormant; }
+    //起動して、指定した場所に配置し直す。そこが持ち場になる。
+    void Activate(const Vector3& pos);
+
 private:
     enum EnEnemyState {
         enEnemyState_Idle,      //待機(プレイヤーが遠い)。
@@ -44,12 +57,10 @@ private:
     Vector3 toPlayer;                   //プレイヤーへの向き(水平、長さ1)。
     float distance = 0.0f;              //プレイヤーまでの距離。
     bool isDead = false;            //倒されたか。
-    const int maxHp = 3;
+    int maxHp = 3;
     int m_hp = maxHp;
     
 
-   
-   
     //ロボットごとに変える値。
     float moveSpeed = 400.0f;          //歩く速さ。
     //float moveSpeed = 0.0f;             //確認用。
@@ -65,5 +76,8 @@ private:
     float attackInterval = 1.0f;        //攻撃の間隔(秒)。
     float attackTimer = 0.0f;
     int attackDamage = 10;              //1回の攻撃のダメージ。
+    EnEnemyType enemyType = enEnemyType_Normal;
+    float hitScale = 1.0f;
+    bool isDormant = false;     //休止中か(ボスの起動前)。
 };
 
