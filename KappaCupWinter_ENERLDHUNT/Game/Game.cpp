@@ -54,6 +54,13 @@ Game::Game()
 	for (int i = 0; i < enemyNum; i++) {
 		enemy[i] = NewGO<Enemy>(0, "enemy");
 		enemy[i]->SetPosition(enemyPos[i]);
+		enemy[i]->SetGame(this);
+	}
+
+	//遠距離型にする敵(番号は好きに変えてOK)。
+	const int rangedIndex[4] = { 3, 9, 15, 23 };
+	for (int i = 0; i < 4; i++) {
+		enemy[rangedIndex[i]]->SetType(Enemy::enEnemyType_Ranged);
 	}
 
 	//最後の1体を重量型ボスにして、エメラルドを集めるまで休止させる。

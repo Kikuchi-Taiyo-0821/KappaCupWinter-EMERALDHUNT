@@ -1,5 +1,6 @@
 #pragma once
 class Player;
+class Game;
 class Enemy : public IGameObject
 {
 public:
@@ -20,6 +21,7 @@ public:
     enum EnEnemyType {
         enEnemyType_Normal,     //接近型。
         enEnemyType_Heavy,      //重量型(ボス)。
+        enEnemyType_Ranged,     //遠距離型。
     };
     void SetType(EnEnemyType type) { enemyType = type; }
     float GetHitScale() const { return hitScale; }   //当たり判定の大きさ(接近型が1.0)。
@@ -28,6 +30,8 @@ public:
     void SetDormant(bool dormant) { isDormant = dormant; }
     //起動して、指定した場所に配置し直す。そこが持ち場になる。
     void Activate(const Vector3& pos);
+    //弾が敵の一覧を見るために使う。
+    void SetGame(Game* gameObj) { game = gameObj; }
 
 private:
     enum EnEnemyState {
@@ -43,6 +47,10 @@ private:
     void Attack();
     void MoveToSpawn();
     void ManageState();
+    void UpdateRangedShot();            //遠距離型の射撃の進行。
+    void UpdateLane();                  //赤い範囲の表示を更新する。
+    void FireBullet();                  //弾を撃つ。
+    Vector3 GetMuzzlePosition() const;  //銃口の位置。
 
     ModelRender modelRender;
     CharacterController characterController;   //壁・地面との判定用。
@@ -79,5 +87,22 @@ private:
     EnEnemyType enemyType = enEnemyType_Normal;
     float hitScale = 1.0f;
     bool isDormant = false;     //休止中か(ボスの起動前)。
+
+    Game* game = nullptr;
+
+    //遠距離型の射撃用。
+    enum EnShotPhase {
+        enShotPhase_Wait,       //次の射撃を待っている。
+        enShotPhase_Charge,     //赤い範囲を出している(狙いは固定済み)。
+    };
+    bool IsCharging() const { return shotPhase == enShotPhase_Charge; }
+    ModelRender laneRender;             //赤い範囲。
+    ModelRender laneFillRender;         //赤い範囲の中で、時間とともに伸びる部分。
+    EnShotPhase shotPhase = enShotPhase_Wait;
+    Vector3 aimDir;                     //固定した撃つ向き(水平、長さ1)。
+    float chargeTime = 1.2f;            //赤い範囲を出してから撃つまでの秒数。
+    float chargeTimer = 0.0f;
+    float laneWidth = 140.0f;           //赤い範囲の幅。
+    float laneLength = 1800.0f;         //赤い範囲の長さ(弾の射程)。
 };
 

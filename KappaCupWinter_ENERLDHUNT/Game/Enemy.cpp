@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Enemy.h"
 #include "Player.h"
+#include "EnemyBullet.h"
 
 Enemy::Enemy()
 {
@@ -30,6 +31,24 @@ bool Enemy::Start()
         sightRange = 800.0f;     //脱出地点に近づいたら起きる。
         giveUpRange = 1300.0f;   //追跡をやめる距離(sightRangeより大きく)。
     }
+
+    else if (enemyType == enEnemyType_Ranged) {
+        //遠距離型ロボット。
+        modelRender.Init("Assets/modelData/robot_ranged.tkm");
+        characterController.Init(25.0f, 75.0f, position);
+        maxHp = 2;
+        m_hp = maxHp;
+        moveSpeed = 250.0f;
+        sightRange = 1800.0f;
+        giveUpRange = 2400.0f;
+        attackRange = 1200.0f;      //この距離まで近づいたら、止まって撃つ。
+        attackInterval = 3.0f;      //撃ち終わってから、次の予告までの秒数。
+
+        //赤い範囲(半透明)。
+        laneRender.IniTranslucent("Assets/modelData/danger_lane.tkm", nullptr, 0, enModelUpAxisY, false);
+        laneFillRender.IniTranslucent("Assets/modelData/danger_lane.tkm", nullptr, 0, enModelUpAxisY, false);
+    }
+
     else {
         //接近型ロボット
         modelRender.Init("Assets/modelData/robot.tkm");
@@ -70,7 +89,9 @@ void Enemy::Update()
     velocity.x = 0.0f;
     velocity.z = 0.0f;
     if (state == enEnemyState_Chase) {
-        Move();
+        if (!IsCharging()) {         //赤い範囲を出している間は止まる。
+            Move();
+        }
     }
     else if (state == enEnemyState_Attack) {
         Attack();
@@ -78,6 +99,9 @@ void Enemy::Update()
     else if (state == enEnemyState_Return) {
         MoveToSpawn();
     }
+
+    UpdateRangedShot();
+
     /*else {
         Attack();
     }*/
@@ -125,13 +149,17 @@ void Enemy::Update()
         position = characterController.Execute(velocity, 1.0f / 60.0f);
     }
 
-    if (state == enEnemyState_Return) {
-        rotation.SetRotationYFromDirectionXZ(toSpawn);  //戻るときは進む向きを向く。
+    if (IsCharging()) {
+        rotation.SetRotationYFromDirectionXZ(aimDir);   //狙いを固定した向きを向く。
+    }
+    else if (state == enEnemyState_Return) {
+        rotation.SetRotationYFromDirectionXZ(toSpawn);
     }
     else if (state != enEnemyState_Idle) {
         Rotation();
     }
 
+    UpdateLane();
     modelRender.SetPosition(position);
     modelRender.SetRotation(rotation);
     modelRender.Update();
@@ -250,6 +278,11 @@ void Enemy::MoveToSpawn()
 
 void Enemy::Attack()
 {
+    //遠距離型は、ここでは攻撃しない(UpdateRangedShotで撃つ)。
+    if (enemyType == enEnemyType_Ranged) {
+        return;
+    }
+
     //一定の間隔でダメージを与える。
     attackTimer -= g_gameTime->GetFrameDeltaTime();
     if (attackTimer <= 0.0f) {
@@ -277,6 +310,7 @@ void Enemy::Damage(int damage)
     if (m_hp <= 0) {
         //倒された。消さずに、倒れた状態にする。
         isDead = true;
+        shotPhase = enShotPhase_Wait;
         //壁の判定を世界の外へ動かして、邪魔にならないようにする。
         characterController.SetPosition(Vector3(0.0f, -10000.0f, 0.0f));
     }
@@ -293,6 +327,7 @@ void Enemy::Revive()
     characterController.SetPosition(position);
     state = enEnemyState_Idle;
     attackTimer = 0.0f;
+    shotPhase = enShotPhase_Wait;
 }
 
 void Enemy::Activate(const Vector3& pos)
@@ -313,4 +348,85 @@ void Enemy::Render(RenderContext& rc)
     }
 
     modelRender.Draw(rc);
+
+    if (IsCharging()) {
+        laneRender.Draw(rc);
+        laneFillRender.Draw(rc);
+    }
+}
+
+Vector3 Enemy::GetMuzzlePosition() const
+{
+    //モデルの砲口の位置(右に46、高さ110、前に76)。
+    Vector3 offset(46.0f, 110.0f, 76.0f);
+    rotation.Apply(offset);
+    return position + offset;
+}
+
+void Enemy::UpdateRangedShot()
+{
+    if (enemyType != enEnemyType_Ranged) {
+        return;
+    }
+    float dt = g_gameTime->GetFrameDeltaTime();
+
+    if (shotPhase == enShotPhase_Wait) {
+        attackTimer -= dt;
+        if (state == enEnemyState_Attack && attackTimer <= 0.0f) {
+            //銃口からプレイヤーへの向きを固定して、赤い範囲を出し始める。
+            Vector3 muzzle = GetMuzzlePosition();
+            aimDir = player->position - muzzle;
+            aimDir.y = 0.0f;
+            if (aimDir.Length() > 0.0f) {
+                aimDir.Normalize();
+            }
+            else {
+                aimDir = toPlayer;
+            }
+            chargeTimer = 0.0f;
+            shotPhase = enShotPhase_Charge;
+        }
+        return;
+    }
+
+    //赤い範囲を出している間。時間になったら撃つ。
+    chargeTimer += dt;
+    if (chargeTimer >= chargeTime) {
+        FireBullet();
+        shotPhase = enShotPhase_Wait;
+        attackTimer = attackInterval;
+    }
+}
+
+void Enemy::FireBullet()
+{
+    EnemyBullet* bullet = NewGO<EnemyBullet>(0, "enemyBullet");
+    bullet->Setup(GetMuzzlePosition(), aimDir, laneWidth, laneLength, this, game);
+}
+
+void Enemy::UpdateLane()
+{
+    if (!IsCharging()) {
+        return;
+    }
+
+    Vector3 muzzle = GetMuzzlePosition();
+    Quaternion laneRot;
+    laneRot.SetRotationYFromDirectionXZ(aimDir);
+
+    float t = chargeTimer / chargeTime;
+    if (t < 0.01f) t = 0.01f;
+    if (t > 1.0f) t = 1.0f;
+
+    //赤い範囲の全体(薄い)。地面から少し浮かせる。
+    laneRender.SetPosition(Vector3(muzzle.x, position.y + 4.0f, muzzle.z));
+    laneRender.SetRotation(laneRot);
+    laneRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, laneLength / 100.0f));
+    laneRender.Update();
+
+    //時間とともに伸びる部分(濃い)。
+    laneFillRender.SetPosition(Vector3(muzzle.x, position.y + 6.0f, muzzle.z));
+    laneFillRender.SetRotation(laneRot);
+    laneFillRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, laneLength * t / 100.0f));
+    laneFillRender.Update();
 }
