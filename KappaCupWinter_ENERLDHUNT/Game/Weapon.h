@@ -20,7 +20,7 @@ public:
 	float flashTimer = 0.0f;            //表示している残り時間
 	const float flashTime = 0.06f;      //光っている時間(秒)
 	const float fireInterval = 0.2f;    //0.2秒に1発。
-	const float range = 5000.0f;        //射程。
+	const float range = 1500.0f;        //射程。
 	const int damage = 1;               //1発のダメージ。
 
 	//射撃(キーボード用)
