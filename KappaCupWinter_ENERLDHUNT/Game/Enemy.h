@@ -104,5 +104,6 @@ private:
     float chargeTimer = 0.0f;
     float laneWidth = 140.0f;           //赤い範囲の幅。
     float laneLength = 1800.0f;         //赤い範囲の長さ(弾の射程)。
+    float curLaneLength = 1800.0f;      //赤い範囲の長さ(壁があれば短くなる)。
 };
 

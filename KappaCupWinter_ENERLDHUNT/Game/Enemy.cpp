@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Enemy.h"
 #include "Player.h"
+#include "Game.h"
 #include "EnemyBullet.h"
 
 Enemy::Enemy()
@@ -383,6 +384,19 @@ void Enemy::UpdateRangedShot()
             else {
                 aimDir = toPlayer;
             }
+
+            //壁があれば、赤い範囲と弾はそこまでにする(銃口は体の76cm前)。
+            Vector3 bodyPos = position;
+            bodyPos.y += 110.0f;
+            float wallDist = 0.0f;
+            curLaneLength = laneLength;
+            if (game != nullptr && game->RayHitsWall(bodyPos, bodyPos + aimDir * (laneLength + 76.0f), wallDist)) {
+                curLaneLength = wallDist - 76.0f;
+                if (curLaneLength < 50.0f) {
+                    curLaneLength = 50.0f;
+                }
+            }
+
             chargeTimer = 0.0f;
             shotPhase = enShotPhase_Charge;
         }
@@ -401,7 +415,7 @@ void Enemy::UpdateRangedShot()
 void Enemy::FireBullet()
 {
     EnemyBullet* bullet = NewGO<EnemyBullet>(0, "enemyBullet");
-    bullet->Setup(GetMuzzlePosition(), aimDir, laneWidth, laneLength, this, game);
+    bullet->Setup(GetMuzzlePosition(), aimDir, laneWidth, curLaneLength, this, game);
 }
 
 void Enemy::UpdateLane()
@@ -421,12 +435,12 @@ void Enemy::UpdateLane()
     //赤い範囲の全体(薄い)。地面から少し浮かせる。
     laneRender.SetPosition(Vector3(muzzle.x, position.y + 4.0f, muzzle.z));
     laneRender.SetRotation(laneRot);
-    laneRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, laneLength / 100.0f));
+    laneRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, curLaneLength / 100.0f));
     laneRender.Update();
 
     //時間とともに伸びる部分(濃い)。
     laneFillRender.SetPosition(Vector3(muzzle.x, position.y + 6.0f, muzzle.z));
     laneFillRender.SetRotation(laneRot);
-    laneFillRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, laneLength * t / 100.0f));
+    laneFillRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, curLaneLength * t / 100.0f));
     laneFillRender.Update();
 }
