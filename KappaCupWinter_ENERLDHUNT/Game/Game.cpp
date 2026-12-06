@@ -350,3 +350,34 @@ void Game::Render(RenderContext& rc)
 		escapeRingRender.Draw(rc);
 	}
 }
+
+bool Game::RayHitsWall(const Vector3& from, const Vector3& to, float& hitDistance) const
+{
+	//敵やプレイヤーは無視して、ステージだけに当たる線のコールバック。
+	struct WallRayCallback : public btCollisionWorld::ClosestRayResultCallback
+	{
+		WallRayCallback(const btVector3& f, const btVector3& t)
+			: btCollisionWorld::ClosestRayResultCallback(f, t) {}
+
+		bool needsCollision(btBroadphaseProxy* proxy0) const override
+		{
+			const btCollisionObject* obj = static_cast<const btCollisionObject*>(proxy0->m_clientObject);
+			if (obj->getUserIndex() == enCollisionAttr_Character) {
+				return false;
+			}
+			return btCollisionWorld::ClosestRayResultCallback::needsCollision(proxy0);
+		}
+	};
+
+	btVector3 start(from.x, from.y, from.z);
+	btVector3 end(to.x, to.y, to.z);
+	WallRayCallback cb(start, end);
+	PhysicsWorld::GetInstance()->GetDynamicWorld()->rayTest(start, end, cb);
+	if (!cb.hasHit()) {
+		return false;
+	}
+
+	Vector3 diff = to - from;
+	hitDistance = diff.Length() * cb.m_closestHitFraction;
+	return true;
+}

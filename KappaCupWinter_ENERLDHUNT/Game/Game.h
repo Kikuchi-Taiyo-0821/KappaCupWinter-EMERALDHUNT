@@ -50,5 +50,7 @@ public:
 	//脱出エリア(箱の形)。minの各値は、maxの各値より小さくすること。
 	Vector3 escapeAreaMin = Vector3(-250.0f, -100.0f, -3400.0f);   //x, y, zが一番小さい角。
 	Vector3 escapeAreaMax = Vector3( 250.0f, 1000.0f, -2900.0f);      //x, y, zが一番大きい角。
+	//線がステージ(壁・床)に当たるか調べる。当たったら、始点からの距離を返す。
+	bool RayHitsWall(const Vector3& from, const Vector3& to, float& hitDistance) const;
 };
 

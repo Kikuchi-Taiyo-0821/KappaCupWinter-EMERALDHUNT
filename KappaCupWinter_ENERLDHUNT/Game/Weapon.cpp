@@ -111,7 +111,13 @@ void Weapon::Shoot()
     Vector3 dir = gameCamera->GetLookDir();
 
     Enemy* hitEnemy = nullptr;
+    
+    //壁に当たるまでの距離。壁より向こうの敵には当てない。
     float hitDist = range;
+    float wallDist = 0.0f;
+    if (game->RayHitsWall(origin, origin + dir * range, wallDist)) {
+        hitDist = wallDist;
+    }
 
     //全ての敵について、線が当たるか調べる。
     for (int i = 0; i < Game::enemyNum; i++) {
