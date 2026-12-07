@@ -1,6 +1,7 @@
 #pragma once
 class GameCamera;
 class Game;
+class Player;
 class Weapon : public IGameObject
 {
 public:
@@ -31,6 +32,13 @@ public:
 	Vector3 m_offset = Vector3(15.0f, -20.0f, 0.0f);
 	float m_tiltDeg = 0.0f;
 	float m_yawDeg = 0.0f;
+
+	//銃の揺れ・反動用。
+	Player* player = nullptr;
+	float bobTimer = 0.0f;               //揺れの時間。
+	float bobBlend = 0.0f;               //どれだけ揺らすか(0～1、なめらかに変える)。
+	float recoil = 0.0f;                 //反動の強さ(撃った瞬間1.0、すぐ0に戻る)。
+	const float recoilTime = 0.12f;     //反動が戻るまでの時間(秒)。
 
 	Vector3 flashPos = Vector3(280.0f, -146.0f, 0.0f);  //画面上の位置(銃口のあたり)
 };
