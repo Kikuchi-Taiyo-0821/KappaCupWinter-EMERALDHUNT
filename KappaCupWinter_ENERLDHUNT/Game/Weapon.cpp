@@ -4,6 +4,7 @@
 #include "Enemy.h"
 #include "Game.h"
 #include "Player.h"
+#include "PlayerBullet.h"
 #include "sound/SoundEngine.h"
 #include "sound/SoundSource.h"
 
@@ -38,12 +39,7 @@ void Weapon::Update()
     if (fireTimer > 0.0f) {
         fireTimer -= g_gameTime->GetFrameDeltaTime();
     }
-    ////トリガーを引いたら撃つ。
-    //if (g_pad[0]->IsTrigger(enButtonRB2) && fireTimer <= 0.0f) {
-    //    Shoot();
-    //    fireTimer = fireInterval;
-    //}
-
+    
     if (flashTimer > 0.0f) {
         flashTimer -= g_gameTime->GetFrameDeltaTime();
     }
@@ -70,19 +66,6 @@ void Weapon::Update()
     }
 
     Vector3 look = gameCamera->GetLookDir();
-
-    ////カメラの右と上のベクトルを求める。
-    //Vector3 right;
-    //right.Cross(Vector3::AxisY, look);
-    //right.Normalize();
-
-    //Vector3 up;
-    //up.Cross(look, right);
-    //up.Normalize();
-
-    ////カメラの位置から、右・上・前にずらした場所に置く。
-    //Vector3 pos = g_camera3D->GetPosition();
-    //pos += right * m_offset.x + up * m_offset.y + look * m_offset.z;
 
      //カメラの右と上のベクトルを求める。
     Vector3 right;
@@ -153,6 +136,11 @@ void Weapon::Update()
     qTmp.Multiply(qLocal, qPitch);
     qRot.Multiply(qTmp, qYaw);
 
+    //銃口のワールド位置を求める(銃モデルの銃口は、右4.3・上7.0・前65.8の所)。
+    Vector3 muzzleLocal(4.25f, 6.96f, 65.8f);
+    qRot.Apply(muzzleLocal);
+    muzzlePos = pos + muzzleLocal;
+
     modelRender.SetPosition(pos);
     modelRender.SetRotation(qRot);
     modelRender.Update();
@@ -215,6 +203,16 @@ void Weapon::Shoot()
     //一番近くで当たった敵にだけ、ダメージを与える。
     if (hitEnemy != nullptr) {
         hitEnemy->Damage(damage);
+    }
+
+    //弾を飛ばす。銃口から、狙ったところ(視線の先)に向かう。
+    Vector3 target = origin + dir * hitDist;
+    Vector3 bulletDir = target - muzzlePos;
+    float bulletDist = bulletDir.Length();
+    if (bulletDist > 1.0f) {
+        bulletDir.Normalize();
+        PlayerBullet* bullet = NewGO<PlayerBullet>(0, "playerBullet");
+        bullet->Setup(muzzlePos, bulletDir, bulletDist);
     }
 
     //ヒット音を鳴らす。

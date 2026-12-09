@@ -2,6 +2,7 @@
 class GameCamera;
 class Game;
 class Player;
+class PlayerBullet;
 class Weapon : public IGameObject
 {
 public:
@@ -41,5 +42,6 @@ public:
 	const float recoilTime = 0.12f;     //反動が戻るまでの時間(秒)。
 
 	Vector3 flashPos = Vector3(280.0f, -146.0f, 0.0f);  //画面上の位置(銃口のあたり)
+	Vector3 muzzlePos;                                  //銃口のワールド座標(毎フレーム更新)。
 };
 
