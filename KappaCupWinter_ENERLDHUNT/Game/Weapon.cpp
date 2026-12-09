@@ -3,6 +3,7 @@
 #include "GameCamera.h"
 #include "Enemy.h"
 #include "Game.h"
+#include "Player.h"
 #include "sound/SoundEngine.h"
 #include "sound/SoundSource.h"
 
@@ -59,6 +60,7 @@ void Weapon::Update()
         fireTimer = fireInterval;
 
         flashTimer = flashTime;
+        recoil = 1.0f;         //反動を起こす。
         flashSprite.Update();
 
         SoundSource* se = NewGO<SoundSource>(0);
@@ -69,7 +71,20 @@ void Weapon::Update()
 
     Vector3 look = gameCamera->GetLookDir();
 
-    //カメラの右と上のベクトルを求める。
+    ////カメラの右と上のベクトルを求める。
+    //Vector3 right;
+    //right.Cross(Vector3::AxisY, look);
+    //right.Normalize();
+
+    //Vector3 up;
+    //up.Cross(look, right);
+    //up.Normalize();
+
+    ////カメラの位置から、右・上・前にずらした場所に置く。
+    //Vector3 pos = g_camera3D->GetPosition();
+    //pos += right * m_offset.x + up * m_offset.y + look * m_offset.z;
+
+     //カメラの右と上のベクトルを求める。
     Vector3 right;
     right.Cross(Vector3::AxisY, look);
     right.Normalize();
@@ -78,9 +93,51 @@ void Weapon::Update()
     up.Cross(look, right);
     up.Normalize();
 
+    //---- 歩き・ダッシュで銃を揺らす ----
+    if (player == nullptr) {
+        player = FindGO<Player>("player");
+    }
+    float bobTarget = 0.0f;     //揺らす強さの目標。
+    float bobSpeed = 0.0f;      //揺れる速さ。
+    float bobAmpX = 0.0f;       //左右の揺れ幅。
+    float bobAmpY = 0.0f;       //上下の揺れ幅。
+    if (player != nullptr) {
+        if (player->playerState == 2) {         //歩き。
+            bobTarget = 1.0f;
+            bobSpeed = 9.0f;
+            bobAmpX = 1.2f;
+            bobAmpY = 1.0f;
+        }
+        else if (player->playerState == 3) {    //ダッシュ。
+            bobTarget = 1.0f;
+            bobSpeed = 13.0f;
+            bobAmpX = 2.2f;
+            bobAmpY = 2.0f;
+        }
+    }
+    float dt = g_gameTime->GetFrameDeltaTime();
+    //止まったりジャンプしたら、揺れをなめらかに弱める。
+    bobBlend += (bobTarget - bobBlend) * min(1.0f, dt * 10.0f);
+    if (bobTarget > 0.0f) {
+        bobTimer += dt * bobSpeed;
+    }
+    float swayX = sinf(bobTimer) * bobAmpX * bobBlend;          //左右。
+    float swayY = sinf(bobTimer * 2.0f) * bobAmpY * bobBlend;   //上下(足音の2倍の速さ)。
+
+    //---- 撃った時の反動 ----
+    if (recoil > 0.0f) {
+        recoil -= dt / recoilTime;
+        if (recoil < 0.0f) {
+            recoil = 0.0f;
+        }
+    }
+    float kickBack = 5.0f * recoil;     //手前に引く距離。
+    float kickUp = 1.0f * recoil;       //少し上がる。
+    float kickDeg = -8.0f * recoil;     //銃口が跳ね上がる角度。上下が逆ならプラスにする。
+
     //カメラの位置から、右・上・前にずらした場所に置く。
     Vector3 pos = g_camera3D->GetPosition();
-    pos += right * m_offset.x + up * m_offset.y + look * m_offset.z;
+    pos += right * (m_offset.x + swayX) + up * (m_offset.y + swayY + kickUp) + look * (m_offset.z - kickBack);
 
     //カメラの向きに合わせて回転させる。
     float yaw = atan2f(look.x, look.z);     //左右の向き。
@@ -89,7 +146,8 @@ void Weapon::Update()
     Quaternion qYaw, qPitch, qTilt, qLocalYaw, qLocal, qTmp, qRot;
     qYaw.SetRotation(Vector3::AxisY, yaw);
     qPitch.SetRotation(Vector3::AxisX, -pitch);
-    qTilt.SetRotationDeg(Vector3::AxisX, m_tiltDeg);
+    //qTilt.SetRotationDeg(Vector3::AxisX, m_tiltDeg);
+    qTilt.SetRotationDeg(Vector3::AxisX, m_tiltDeg + kickDeg);
     qLocalYaw.SetRotationDeg(Vector3::AxisY, m_yawDeg);
     qLocal.Multiply(qTilt, qLocalYaw);      //順番が合わなければ入れ替える。
     qTmp.Multiply(qLocal, qPitch);
