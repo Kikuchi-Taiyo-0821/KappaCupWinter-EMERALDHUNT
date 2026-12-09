@@ -94,8 +94,8 @@ void Weapon::Update()
         else if (player->playerState == 3) {    //ダッシュ。
             bobTarget = 1.0f;
             bobSpeed = 13.0f;
-            bobAmpX = 2.2f;
-            bobAmpY = 2.0f;
+            bobAmpX = 1.0f;
+            bobAmpY = 1.0f;
         }
     }
     float dt = g_gameTime->GetFrameDeltaTime();
