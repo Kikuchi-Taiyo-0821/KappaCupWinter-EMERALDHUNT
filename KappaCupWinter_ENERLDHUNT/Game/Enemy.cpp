@@ -20,7 +20,6 @@ bool Enemy::Start()
 
     if (enemyType == enEnemyType_Heavy) {
         //重量型ロボット。
-        //modelRender.Init("Assets/modelData/robot_heavy.tkm");
         modelRender.Init("Assets/modelData/robot_heavy_body.tkm");
         legRender[0].Init("Assets/modelData/robot_heavy_legL.tkm");
         legRender[1].Init("Assets/modelData/robot_heavy_legR.tkm");
@@ -46,7 +45,6 @@ bool Enemy::Start()
 
     else if (enemyType == enEnemyType_Ranged) {
         //遠距離型ロボット。
-        //modelRender.Init("Assets/modelData/robot_ranged.tkm");
         modelRender.Init("Assets/modelData/robot_ranged_body.tkm");
         legRender[0].Init("Assets/modelData/robot_ranged_legL.tkm");
         legRender[1].Init("Assets/modelData/robot_ranged_legR.tkm");
@@ -67,8 +65,7 @@ bool Enemy::Start()
     }
 
     else {
-        //接近型ロボット
-        //modelRender.Init("Assets/modelData/robot.tkm");
+        //接近型ロボット。
         modelRender.Init("Assets/modelData/robot_body.tkm");
         legRender[0].Init("Assets/modelData/robot_legL.tkm");
         legRender[1].Init("Assets/modelData/robot_legR.tkm");
@@ -96,10 +93,6 @@ void Enemy::Update()
 
     //休止中は動かない(見た目だけ更新する)。
     if (isDormant) {
-       /* modelRender.SetPosition(position);
-        modelRender.SetRotation(rotation);
-        modelRender.Update();
-        return;*/
         UpdateAnimation();
         return;
     }
@@ -189,8 +182,6 @@ void Enemy::Update()
     }
 
     UpdateLane();
-    //UpdateAnimation();     //位置・向き・大きさに動きを足して、modelRenderに渡す。
-    //modelRender.Update();
     UpdateAnimation();       //体・脚・腕の位置と向きを決めて、更新する。
 }
 
@@ -304,22 +295,6 @@ void Enemy::MoveToSpawn()
     velocity.x = toSpawn.x * moveSpeed;
     velocity.z = toSpawn.z * moveSpeed;
 }
-
-//void Enemy::Attack()
-//{
-//    //遠距離型は、ここでは攻撃しない(UpdateRangedShotで撃つ)。
-//    if (enemyType == enEnemyType_Ranged) {
-//        return;
-//    }
-//
-//    //一定の間隔でダメージを与える。
-//    attackTimer -= g_gameTime->GetFrameDeltaTime();
-//    if (attackTimer <= 0.0f) {
-//        player->Damage(attackDamage);
-//        attackTimer = attackInterval;
-//        attackAnimTimer = attackAnimTime;   //攻撃の動きを始める。
-//    }
-//}
 
 void Enemy::Attack()
 {
@@ -512,105 +487,6 @@ void Enemy::UpdateLane()
     laneFillRender.SetScale(Vector3(laneWidth / 100.0f, 1.0f, curLaneLength * t / 100.0f));
     laneFillRender.Update();
 }
-
-//void Enemy::UpdateAnimation()
-//{
-//    const float PI = 3.14159265f;
-//    float dt = g_gameTime->GetFrameDeltaTime();
-//
-//    //種類ごとの歩きの値(速さ・上下・左右の傾き・前傾)。
-//    float walkFreq = 10.0f, walkBob = 5.0f, walkRoll = 5.0f, walkLean = 8.0f;
-//    if (enemyType == enEnemyType_Heavy) {
-//        walkFreq = 6.0f; walkBob = 4.0f; walkRoll = 3.0f; walkLean = 4.0f;
-//    }
-//    else if (enemyType == enEnemyType_Ranged) {
-//        walkFreq = 9.0f; walkBob = 4.0f; walkRoll = 4.0f; walkLean = 6.0f;
-//    }
-//
-//    //歩いているか(地面の上で、水平に動いている)。
-//    bool moving = (fabsf(velocity.x) + fabsf(velocity.z) > 1.0f) && characterController.IsOnGround();
-//    float target = moving ? 1.0f : 0.0f;
-//    moveBlend += (target - moveBlend) * fminf(1.0f, dt * 10.0f);   //なめらかに切り替える。
-//    if (moving) {
-//        animTimer += dt * walkFreq;
-//    }
-//    breathTimer += dt;
-//
-//    float offY = fabsf(sinf(animTimer)) * walkBob * moveBlend;     //上下の弾み。
-//    float rollDeg = sinf(animTimer) * walkRoll * moveBlend;        //左右の傾き。
-//    float leanDeg = walkLean * moveBlend;                          //前傾(+で前に倒れる)。
-//    float offForward = 0.0f;    //前後にずらす距離。
-//    float offRight = 0.0f;      //左右にずらす距離。
-//    float yawDeg = 0.0f;        //見回す角度。
-//    float scaleY = 1.0f + sinf(breathTimer * 2.0f) * 0.01f;        //呼吸。
-//    float scaleXZ = 1.0f;
-//
-//    //見失った時は、その場で左右を見回す。
-//    if (state == enEnemyState_Search) {
-//        yawDeg = sinf(loseTimer * 3.0f) * 35.0f;
-//    }
-//
-//    //近接攻撃(前にのめって叩きつける)。
-//    if (attackAnimTimer > 0.0f) {
-//        attackAnimTimer -= dt;
-//        float p = 1.0f - attackAnimTimer / attackAnimTime;
-//        p = fminf(1.0f, fmaxf(0.0f, p));
-//        float s = sinf(PI * p);     //0→1→0。
-//        if (enemyType == enEnemyType_Heavy) {
-//            leanDeg += 30.0f * s;
-//            offForward += 15.0f * s;
-//            offY -= 12.0f * s;      //叩きつける時に沈む。
-//            scaleY -= 0.06f * s;
-//            scaleXZ += 0.03f * s;
-//        }
-//        else {
-//            leanDeg += 25.0f * s;
-//            offForward += 25.0f * s;
-//            scaleY -= 0.04f * s;
-//        }
-//    }
-//
-//    //遠距離型。
-//    if (enemyType == enEnemyType_Ranged) {
-//        if (IsCharging()) {
-//            //赤い範囲を出している間は、体を震わせて構える。
-//            float t = chargeTimer / chargeTime;
-//            leanDeg -= 6.0f * t;
-//            offRight = sinf(chargeTimer * 60.0f) * 1.5f * t;
-//        }
-//        if (fireAnimTimer > 0.0f) {
-//            //撃った瞬間に後ろへ反動、そのあと元に戻る。
-//            fireAnimTimer -= dt;
-//            float p = 1.0f - fireAnimTimer / fireAnimTime;
-//            p = fminf(1.0f, fmaxf(0.0f, p));
-//            float s = (1.0f - p) * (1.0f - p);
-//            leanDeg -= 14.0f * s;
-//            offForward -= 18.0f * s;
-//        }
-//    }
-//
-//    //向き(傾け→左右に傾け→見回し→本来の向き)。
-//    Quaternion qLean, qRoll, qYaw, qTmp, qLocal, qFinal;
-//    qLean.SetRotationDeg(Vector3::AxisX, leanDeg);
-//    qRoll.SetRotationDeg(Vector3::AxisZ, rollDeg);
-//    qYaw.SetRotationDeg(Vector3::AxisY, yawDeg);
-//    qTmp.Multiply(qLean, qRoll);
-//    qLocal.Multiply(qTmp, qYaw);
-//    qFinal.Multiply(qLocal, rotation);
-//
-//    //敵の前と右(ワールドで見た向き)。
-//    Vector3 fwd(0.0f, 0.0f, 1.0f);
-//    Vector3 right(1.0f, 0.0f, 0.0f);
-//    rotation.Apply(fwd);
-//    rotation.Apply(right);
-//
-//    Vector3 drawPos = position + fwd * offForward + right * offRight;
-//    drawPos.y += offY;
-//
-//    modelRender.SetPosition(drawPos);
-//    modelRender.SetRotation(qFinal);
-//    modelRender.SetScale(Vector3(scaleXZ, scaleY, scaleXZ));
-//}
 
 void Enemy::UpdateAnimation()
 {
