@@ -50,6 +50,7 @@ private:
     void UpdateRangedShot();            //遠距離型の射撃の進行。
     void UpdateLane();                  //赤い範囲の表示を更新する。
     void FireBullet();                  //弾を撃つ。
+    void UpdateAnimation();             //歩き・攻撃の動き(見た目だけ)。
     Vector3 GetMuzzlePosition() const;  //銃口の位置。
 
     ModelRender modelRender;
@@ -64,14 +65,14 @@ private:
     EnEnemyState state = enEnemyState_Idle;
     Vector3 toPlayer;                   //プレイヤーへの向き(水平、長さ1)。
     float distance = 0.0f;              //プレイヤーまでの距離。
-    bool isDead = false;            //倒されたか。
+    bool isDead = false;                //倒されたか。
     int maxHp = 3;
     int m_hp = maxHp;
     
 
     //ロボットごとに変える値。
-    float moveSpeed = 400.0f;          //歩く速さ。
-    //float moveSpeed = 0.0f;             //確認用。
+    float moveSpeed = 400.0f;           //歩く速さ。
+    //float moveSpeed = 0.0f;           //確認用。
     float sightRange = 1500.0f;         //この距離まで近づかれたら追いかけ始める。
     float giveUpRange = 2000.0f;        //この距離より遠くに行かれたら追跡をやめる(sightRangeより大きくする)。
     float loseTime = 3.0f;              //見失ってから、この秒数たったら元の場所に戻り始める。
@@ -105,5 +106,21 @@ private:
     float laneWidth = 140.0f;           //赤い範囲の幅。
     float laneLength = 1800.0f;         //赤い範囲の長さ(弾の射程)。
     float curLaneLength = 1800.0f;      //赤い範囲の長さ(壁があれば短くなる)。
+
+    //アニメーション用(見た目だけ)。
+    float animTimer = 0.0f;             //歩きの揺れの時間。
+    float breathTimer = 0.0f;           //待機の呼吸の時間。
+    float moveBlend = 0.0f;             //歩きの揺れの強さ(0～1、なめらかに変える)。
+    float attackAnimTimer = 0.0f;       //近接攻撃の動きの残り時間。
+    float attackAnimTime = 0.35f;       //近接攻撃の動きの長さ(秒)。
+    float fireAnimTimer = 0.0f;         //射撃の反動の残り時間。
+    const float fireAnimTime = 0.3f;    //射撃の反動の長さ(秒)。
+    ModelRender legRender[2];           //脚(0=左、1=右)。
+    ModelRender armRender[2];           //腕(0=左、1=右)。接近型・重量型だけ。
+    bool hasArms = false;
+    Vector3 hipPos[2];                  //脚の付け根(関節)の位置。
+    Vector3 shoulderPos[2];             //腕の付け根(関節)の位置。
+    bool attackHitPending = false;      //腕を振り下ろす瞬間にダメージを与える待ち。
+    int attackSide = 0;                 //次に攻撃に使う腕(接近型は左右交互)。
 };
 
