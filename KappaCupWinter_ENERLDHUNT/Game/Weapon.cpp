@@ -39,7 +39,7 @@ void Weapon::Update()
     if (fireTimer > 0.0f) {
         fireTimer -= g_gameTime->GetFrameDeltaTime();
     }
-    
+
     if (flashTimer > 0.0f) {
         flashTimer -= g_gameTime->GetFrameDeltaTime();
     }
@@ -47,16 +47,36 @@ void Weapon::Update()
     //キーボード・マウスで撃つ(コントローラーがない時用)。
     bool shootKey = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0
         || (GetAsyncKeyState('F') & 0x8000) != 0;
-    bool shootTrigger = shootKey && !prevShootKey;  //押した瞬間だけtrueになる。
+    bool shootTrigger = shootKey && !prevShootKey;    //押した瞬間だけtrueになる。
     prevShootKey = shootKey;
 
+    bool reloadKey = (GetAsyncKeyState('R') & 0x8000) != 0;
+    bool reloadTrigger = reloadKey && !prevReloadKey; //押した瞬間だけtrueになる。
+    prevReloadKey = reloadKey;
+    if (isReloading) {
+        reloadTimer -= g_gameTime->GetFrameDeltaTime();
+        if (reloadTimer <= 0.0f) {
+            //リロード完了。
+            isReloading = false;
+            ammo = maxAmmo;
+        }
+    }
+    else if ((g_pad[0]->IsTrigger(enButtonX) || reloadTrigger) && ammo < maxAmmo) {
+        StartReload();     //弾が減っていれば、いつでもリロードできる。
+    }
+
     //トリガーを引いたら撃つ。
-    if ((g_pad[0]->IsTrigger(enButtonRB2) || shootTrigger) && fireTimer <= 0.0f) {
+    if ((g_pad[0]->IsTrigger(enButtonRB2) || shootTrigger) && fireTimer <= 0.0f && !isReloading && ammo > 0) {
         Shoot();
         fireTimer = fireInterval;
 
         flashTimer = flashTime;
         recoil = 1.0f;         //反動を起こす。
+        ammo--;
+        if (ammo <= 0) {
+            StartReload();     //弾が切れたら、自動でリロード。
+        }
+
         flashSprite.Update();
 
         SoundSource* se = NewGO<SoundSource>(0);
@@ -107,6 +127,22 @@ void Weapon::Update()
     float swayX = sinf(bobTimer) * bobAmpX * bobBlend;          //左右。
     float swayY = sinf(bobTimer * 2.0f) * bobAmpY * bobBlend;   //上下(足音の2倍の速さ)。
 
+    //---- リロードの動き(銃を下げて傾け、また戻す) ----
+    float reloadPose = 0.0f;     //0=いつもの位置、1=一番下げた位置。
+    if (isReloading) {
+        float p = 1.0f - reloadTimer / reloadTime;     //0→1。
+        if (p < 0.2f) {
+            reloadPose = p / 0.2f;                     //下げる。
+        }
+        else if (p > 0.8f) {
+            reloadPose = (1.0f - p) / 0.2f;            //戻す。
+        }
+        else {
+            reloadPose = 1.0f;                         //下げたまま。
+        }
+        reloadPose = reloadPose * reloadPose * (3.0f - 2.0f * reloadPose);  //なめらかに。
+    }
+
     //---- 撃った時の反動 ----
     if (recoil > 0.0f) {
         recoil -= dt / recoilTime;
@@ -116,11 +152,11 @@ void Weapon::Update()
     }
     float kickBack = 5.0f * recoil;     //手前に引く距離。
     float kickUp = 1.0f * recoil;       //少し上がる。
-    float kickDeg = -8.0f * recoil;     //銃口が跳ね上がる角度。上下が逆ならプラスにする。
+    float kickDeg = -8.0f * recoil - 35.0f * reloadPose;     //銃口が跳ね上がる角度。上下が逆ならプラスにする。
 
     //カメラの位置から、右・上・前にずらした場所に置く。
     Vector3 pos = g_camera3D->GetPosition();
-    pos += right * (m_offset.x + swayX) + up * (m_offset.y + swayY + kickUp) + look * (m_offset.z - kickBack);
+    pos += right * (m_offset.x + swayX) + up * (m_offset.y + swayY + kickUp - 14.0f * reloadPose) + look * (m_offset.z - kickBack);
 
     //カメラの向きに合わせて回転させる。
     float yaw = atan2f(look.x, look.z);     //左右の向き。
@@ -144,6 +180,32 @@ void Weapon::Update()
     modelRender.SetPosition(pos);
     modelRender.SetRotation(qRot);
     modelRender.Update();
+
+    //残弾数の表示。
+    wchar_t ammoText[32];
+    if (isReloading) {
+        swprintf_s(ammoText, L"RELOADING...");
+    }
+    else {
+        swprintf_s(ammoText, L"%d / %d", ammo, maxAmmo);
+    }
+    ammoFont.SetText(ammoText);
+    ammoFont.SetPosition(Vector3(560.0f, -470.0f, 0.0f));
+    if (isReloading) {
+        ammoFont.SetColor(Vector4(1.0f, 0.9f, 0.3f, 1.0f));     //リロード中は黄色。
+    }
+    else if (ammo <= 3) {
+        ammoFont.SetColor(Vector4(1.0f, 0.3f, 0.3f, 1.0f));     //残りが少ないと赤。
+    }
+    else {
+        ammoFont.SetColor(g_vec4White);
+    }
+}
+
+void Weapon::StartReload()
+{
+    isReloading = true;
+    reloadTimer = reloadTime;
 }
 
 void Weapon::Shoot()
@@ -225,6 +287,8 @@ void Weapon::Shoot()
 void Weapon::Render(RenderContext & rc)
 {
         modelRender.Draw(rc);
+        ammoFont.Draw(rc);
+
         if (flashTimer > 0.0f) {
             flashSprite.Draw(rc);
         }

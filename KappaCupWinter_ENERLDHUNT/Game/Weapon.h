@@ -12,6 +12,7 @@ public:
 	void Update();
 	void Render(RenderContext& rc);
 	void Shoot();                       //撃つ。
+	void StartReload();                 //リロードを始める。
 
 	ModelRender modelRender;
 	SpriteRender flashSprite;           //マズルフラッシュ
@@ -24,6 +25,15 @@ public:
 	const float fireInterval = 0.2f;    //0.2秒に1発。
 	const float range = 1500.0f;        //射程。
 	const int damage = 1;               //1発のダメージ。
+
+	//リロード用。
+	FontRender ammoFont;                //残弾数の表示。
+	const int maxAmmo = 15;             //弾倉の弾数(10～20で調整)。
+	int ammo = maxAmmo;                 //残りの弾数。
+	const float reloadTime = 2.5f;      //リロードにかかる時間(秒)。
+	bool isReloading = false;           //リロード中か。
+	float reloadTimer = 0.0f;        //リロードの残り時間。
+	bool prevReloadKey = false;         //Rキーを押した瞬間を調べる用。
 
 	//射撃(キーボード用)
 	bool prevShootKey = false;
