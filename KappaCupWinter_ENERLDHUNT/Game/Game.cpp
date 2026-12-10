@@ -268,30 +268,6 @@ void Game::Update()
 	//timeFontRender.SetPosition({ 600.0f, 450.0f, 0.0f });
 	//timeFontRender.SetColor(g_vec4White);
 
-
-	//wchar_t emeraldText[64]; //集めたエメラルドの数表示
-	//swprintf_s(emeraldText, L"EMERALD: %d / %d", player->emeraldCount, totalEmerald);
-	//emeraldFontRender.SetText(emeraldText);
-	//emeraldFontRender.SetPosition({ 600.0f, 520.0f, 0.0f });
-	//emeraldFontRender.SetColor(g_vec4White);
-
-	////HPの表示。
-	//int hp = player->hp;
-	//if (hp < 0) {
-	//	hp = 0;     //0より小さい数は出さない。
-	//}
-	//wchar_t hpText[64];
-	//swprintf_s(hpText, L"HP: %d / %d", hp, player->maxHp);
-	//hpFontRender.SetText(hpText);
-	//hpFontRender.SetPosition({ -950.0f, 520.0f, 0.0f });
-	////HPが少なくなったら赤くする。
-	//if (hp <= 30) {
-	//	hpFontRender.SetColor(Vector4(1.0f, 0.2f, 0.2f, 1.0f));
-	//}
-	//else {
-	//	hpFontRender.SetColor(g_vec4White);
-	//}
-
 	//制限時間(枠に「TIME」があるので数字だけ)
 	wchar_t timeText[64];
 	swprintf_s(timeText, L"%d", (int)remainingTime);
@@ -303,7 +279,7 @@ void Game::Update()
 	wchar_t emeraldText[64];
 	swprintf_s(emeraldText, L"%d / %d", player->emeraldCount, totalEmerald);
 	emeraldFontRender.SetText(emeraldText);
-	emeraldFontRender.SetPosition({ 760.0f, 498.0f, 0.0f });
+	emeraldFontRender.SetPosition({ 760.0f, 494.0f, 0.0f });
 	emeraldFontRender.SetColor(g_vec4White);
 
 	//HPバー(HPの割合に合わせて横に縮める)
