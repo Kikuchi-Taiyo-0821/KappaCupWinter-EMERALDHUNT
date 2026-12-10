@@ -272,7 +272,7 @@ void Game::Update()
 	wchar_t timeText[64];
 	swprintf_s(timeText, L"%d", (int)remainingTime);
 	timeFontRender.SetText(timeText);
-	timeFontRender.SetPosition({ 780.0f, 400.0f, 0.0f });
+	timeFontRender.SetPosition({ 780.0f, 395.0f, 0.0f });
 	timeFontRender.SetColor(g_vec4White);
 
 	//エメラルド(枠に「EMERALD」があるので数字だけ)
