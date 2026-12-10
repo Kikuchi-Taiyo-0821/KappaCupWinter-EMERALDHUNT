@@ -28,7 +28,7 @@ Weapon::Weapon()
     ammoFrameSprite.SetPosition(Vector3(710.0f, -462.0f, 0.0f));
     ammoFrameSprite.Update();
     infinitySprite.Init("Assets/sprite/ui_ammo_infinity.DDS", 60.0f, 30.0f);
-    infinitySprite.SetPosition(Vector3(786.0f, -505.0f, 0.0f));
+    infinitySprite.SetPosition(Vector3(786.0f, -495.0f, 0.0f));
     infinitySprite.Update();
 }
 
