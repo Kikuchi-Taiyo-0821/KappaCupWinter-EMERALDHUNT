@@ -22,6 +22,14 @@ Weapon::Weapon()
     //マズルフラッシュを登録する
     flashSprite.Init("Assets/sprite/muzzle_flash.DDS", 400.0f, 400.0f);
     flashSprite.SetPosition(flashPos);
+
+    //銃のUI(枠・∞)を登録する。
+    ammoFrameSprite.Init("Assets/sprite/ui_ammo_frame.DDS", 460.0f, 132.0f);
+    ammoFrameSprite.SetPosition(Vector3(710.0f, -462.0f, 0.0f));
+    ammoFrameSprite.Update();
+    infinitySprite.Init("Assets/sprite/ui_ammo_infinity.DDS", 60.0f, 30.0f);
+    infinitySprite.SetPosition(Vector3(786.0f, -505.0f, 0.0f));
+    infinitySprite.Update();
 }
 
 Weapon::~Weapon()
@@ -181,24 +189,27 @@ void Weapon::Update()
     modelRender.SetRotation(qRot);
     modelRender.Update();
 
-    //残弾数の表示。
+    //残弾数の表示(枠の右側。上に大きく今の弾数、下に∞)。
     wchar_t ammoText[32];
     if (isReloading) {
-        swprintf_s(ammoText, L"RELOADING...");
+        swprintf_s(ammoText, L"RELOAD");
+        ammoFont.SetScale(0.8f);
+        ammoFont.SetPosition(Vector3(742.0f, -425.0f, 0.0f));
     }
     else {
-        swprintf_s(ammoText, L"%d / %d", ammo, maxAmmo);
+        swprintf_s(ammoText, L"%d", ammo);
+        ammoFont.SetScale(1.6f);
+        ammoFont.SetPosition(Vector3(742.0f, -405.0f, 0.0f));
     }
     ammoFont.SetText(ammoText);
-    ammoFont.SetPosition(Vector3(560.0f, -470.0f, 0.0f));
     if (isReloading) {
-        ammoFont.SetColor(Vector4(1.0f, 0.9f, 0.3f, 1.0f));     //リロード中は黄色。
+        ammoFont.SetColor(Vector4(1.0f, 0.9f, 0.3f, 1.0f));         //リロード中は黄色。
     }
     else if (ammo <= 3) {
-        ammoFont.SetColor(Vector4(1.0f, 0.3f, 0.3f, 1.0f));     //残りが少ないと赤。
+        ammoFont.SetColor(Vector4(1.0f, 0.3f, 0.3f, 1.0f));         //残りが少ないと赤。
     }
     else {
-        ammoFont.SetColor(g_vec4White);
+        ammoFont.SetColor(Vector4(0.93f, 0.90f, 0.80f, 1.0f));      //いつもはクリーム色(枠に合わせる)。
     }
 }
 
@@ -287,7 +298,11 @@ void Weapon::Shoot()
 void Weapon::Render(RenderContext & rc)
 {
         modelRender.Draw(rc);
+        ammoFrameSprite.Draw(rc);
         ammoFont.Draw(rc);
+        if (!isReloading) {
+            infinitySprite.Draw(rc);
+        }
 
         if (flashTimer > 0.0f) {
             flashSprite.Draw(rc);

@@ -28,11 +28,13 @@ public:
 
 	//リロード用。
 	FontRender ammoFont;                //残弾数の表示。
+	SpriteRender infinitySprite;        //残弾数の「∞」(フォントがないから画像で出す)。
+	SpriteRender ammoFrameSprite;       //銃のUIの枠(銃のシルエット入り)。
 	const int maxAmmo = 15;             //弾倉の弾数(10～20で調整)。
 	int ammo = maxAmmo;                 //残りの弾数。
 	const float reloadTime = 2.5f;      //リロードにかかる時間(秒)。
 	bool isReloading = false;           //リロード中か。
-	float reloadTimer = 0.0f;        //リロードの残り時間。
+	float reloadTimer = 0.0f;           //リロードの残り時間。
 	bool prevReloadKey = false;         //Rキーを押した瞬間を調べる用。
 
 	//射撃(キーボード用)
