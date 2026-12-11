@@ -49,7 +49,8 @@ Game::Game()
 	{ 650.0f, 150.0f,  -650.0f },{ 160.0f, 150.0f,  -650.0f },{ 500.0f, 150.0f, -50.0f },
 	{ 360.0f, 650.0f,  2050.0f },{ -480.0f, 650.0f,  2200.0f },
 	{ -190.0f, 650.0f,  2150.0f },{ -730.0f, 650.0f,  1980.0f },{ 820.0f, 650.0f, 2060.0f },
-	{ 400.0f, 0.0f, -2700.0f },   //重量型ボス(起動前はスタート地点の横)。
+	{ 400.0f, 0.0f, -2700.0f },   //重量型ボス1(起動前はスタート地点の横)。
+	{ -400.0f, 0.0f, -2700.0f },   //重量型ボス2(スタート地点の反対側)。
 	};
 	for (int i = 0; i < enemyNum; i++) {
 		enemy[i] = NewGO<Enemy>(0, "enemy");
@@ -63,9 +64,11 @@ Game::Game()
 		enemy[rangedIndex[i]]->SetType(Enemy::enEnemyType_Ranged);
 	}
 
-	//最後の1体を重量型ボスにして、エメラルドを集めるまで休止させる。
-	enemy[enemyNum - 1]->SetType(Enemy::enEnemyType_Heavy);
-	enemy[enemyNum - 1]->SetDormant(true);
+	//最後のbossNum体を重量型ボスにして、エメラルドを集めるまで休止させる。
+	for (int i = enemyNum - bossNum; i < enemyNum; i++) {
+		enemy[i]->SetType(Enemy::enEnemyType_Heavy);
+		enemy[i]->SetDormant(true);
+	}
 
 	//エメラルドのオブジェクトを作る。
 	const Vector3 emeraldPos[10] = {
@@ -128,6 +131,11 @@ Game::Game()
 	timeFrameSprite.SetPosition(Vector3(680.0f, 374.0f, 0.0f));
 	timeFrameSprite.Update();
 
+	//ボスを倒すまでの案内文。
+	bossFontRender.SetText(L"\u30DC\u30B9\u3092\u5012\u305B");   //「ボスを倒せ」
+	bossFontRender.SetPosition(Vector3(-200.0f, 300.0f, 0.0f));
+	bossFontRender.SetColor(Vector4(1.0f, 0.3f, 0.3f, 1.0f));
+
 	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/inGame.wav");
 	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/escapeBgm.wav");
 	inGamebgm = NewGO<SoundSource>(0);
@@ -178,6 +186,7 @@ void Game::Update()
 	//エメラルドを10個集めたら、倒した敵を復活させる(1回だけ)。
 	if (player->emeraldCount >= totalEmerald && enemiesRevived == false) {
 		enemiesRevived = true;
+		bossMessageTimer = 3.0f;    //「ボスを倒せ」を3秒だけ表示する。
 
 		//探索のBGMを止めて、脱出のBGMに切り替える。
 		DeleteGO(inGamebgm);
@@ -186,16 +195,26 @@ void Game::Update()
 		escapeBgm->Init(2);
 		escapeBgm->Play(true);
 
-		//ボスを起動して、脱出地点の真ん中に配置する。
-		Vector3 bossPos = (escapeAreaMin + escapeAreaMax) * 0.5f;
-		bossPos.y = 0.0f;
-		enemy[enemyNum - 1]->Activate(bossPos);
+		//ボスを起動して、脱出地点の真ん中の左右に配置する。
+		Vector3 centerPos = (escapeAreaMin + escapeAreaMax) * 0.5f;
+		centerPos.y = 0.0f;
+		const float bossOffsetX[bossNum] = { -150.0f, 150.0f };
+		for (int b = 0; b < bossNum; b++) {
+			Vector3 bossPos = centerPos;
+			bossPos.x += bossOffsetX[b];
+			enemy[enemyNum - bossNum + b]->Activate(bossPos);
+		}
 
 		for (int i = 0; i < enemyNum; i++) {
 			if (enemy[i]->IsDead()) {
 				enemy[i]->Revive();
 			}
 		}
+	}
+
+	//「ボスを倒せ」の表示時間を減らす。
+	if (bossMessageTimer > 0.0f) {
+		bossMessageTimer -= g_gameTime->GetFrameDeltaTime();
 	}
 
 	//エメラルドを10個集めたら、残り時間を減らす。
@@ -218,8 +237,16 @@ void Game::Update()
 		pos.y >= escapeAreaMin.y && pos.y <= escapeAreaMax.y &&
 		pos.z >= escapeAreaMin.z && pos.z <= escapeAreaMax.z;
 
-	//クリア条件：エメラルドを10個集めていて、かつ脱出エリアの中にいる。
-	if (player->emeraldCount >= totalEmerald && inEscapeArea) {
+	//ボスを全て倒したか調べる。
+	bossesDead = true;
+	for (int i = enemyNum - bossNum; i < enemyNum; i++) {
+		if (!enemy[i]->IsDead()) {
+			bossesDead = false;
+		}
+	}
+
+	//クリア条件：エメラルドを10個集めていて、ボスを全て倒していて、かつ脱出エリアの中にいる。
+	if (player->emeraldCount >= totalEmerald && bossesDead && inEscapeArea) {
 		NewGO<GameClear>(0, "gameClear");
 		//自身を削除する。
 		DeleteGO(this);
@@ -324,6 +351,9 @@ void Game::Render(RenderContext& rc)
 		timeFontRender.Draw(rc);
 		arrowSpriteRender.Draw(rc);
 		escapeRingRender.Draw(rc);
+		if (bossMessageTimer > 0.0f) {
+			bossFontRender.Draw(rc);    //3秒だけ案内を出す。
+		}
 	}
 }
 

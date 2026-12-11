@@ -26,7 +26,8 @@ public:
 	SoundSource* escapeBgm = nullptr;
 	Weapon* weapon;
 	//Enemy* enemy;
-	static const int enemyNum = 31;     //敵の数。
+	static const int enemyNum = 32;     //敵の数。
+	static const int bossNum = 2;       //重量型ロボットの数。
 	Enemy* enemy[enemyNum];
 	Emerald* emerald[10];
 	FontRender fontRender;              //座標表示用
@@ -45,6 +46,9 @@ public:
 	Vector3 position;
 	SkyCube* skyCube;
 	bool enemiesRevived = false;    //敵を復活させたか。
+	bool bossesDead = false;        //ボスを全て倒したか。
+	float bossMessageTimer = 0.0f;  //「ボスを倒せ」を表示する時間(秒)。
+	FontRender bossFontRender;      //「ボスを倒せ」の表示。
 	float remainingTime = 61.0f;    //制限時間。
 	float escapeRingTimer = 0.0f;
 	//脱出エリア(箱の形)。minの各値は、maxの各値より小さくすること。
