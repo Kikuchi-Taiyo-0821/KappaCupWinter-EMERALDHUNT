@@ -78,6 +78,7 @@ bool Enemy::Start()
         shoulderPos[1] = Vector3(46.0f, 146.0f, 9.0f);
         characterController.Init(25.0f, 75.0f, position);
     }
+    FaceStartPoint();
     return true;
 }
 
@@ -249,6 +250,7 @@ void Enemy::ManageState()
 
         if (spawnDist < 50.0f) {
             state = enEnemyState_Idle;  //元の場所に着いたら待機に戻る。
+            FaceStartPoint();
             break;
         }
 
@@ -270,6 +272,7 @@ void Enemy::ManageState()
                 velocity.z = 0.0f;
                 lastPos = position;
                 state = enEnemyState_Idle;
+                FaceStartPoint();       
             }
             break;
         }
@@ -332,6 +335,17 @@ void Enemy::Rotation()
     }
 }
 
+void Enemy::FaceStartPoint()
+{
+    //スタート地点の方を向く(高さは無視する)。
+    Vector3 dir = startPoint - position;
+    dir.y = 0.0f;
+    if (dir.Length() > 0.0f) {
+        dir.Normalize();
+        rotation.SetRotationYFromDirectionXZ(dir);
+    }
+}
+
 void Enemy::Damage(int damage)
 {
     if (isDead || isDormant) {
@@ -359,6 +373,7 @@ void Enemy::Revive()
     velocity.z = 0.0f;
     characterController.SetPosition(position);
     state = enEnemyState_Idle;
+    FaceStartPoint();
     attackTimer = 0.0f;
     shotPhase = enShotPhase_Wait;
     attackAnimTimer = 0.0f;
@@ -375,6 +390,7 @@ void Enemy::Activate(const Vector3& pos)
     velocity = Vector3::Zero;
     lastPos = position;
     state = enEnemyState_Idle;
+    FaceStartPoint();
 }
 
 void Enemy::Render(RenderContext& rc)
