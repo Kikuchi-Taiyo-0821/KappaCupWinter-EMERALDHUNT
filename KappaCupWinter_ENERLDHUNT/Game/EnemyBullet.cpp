@@ -25,8 +25,23 @@ void EnemyBullet::Setup(const Vector3& start, const Vector3& direction, float wi
 
 bool EnemyBullet::Start()
 {
-    modelRender.Init("Assets/modelData/enemy_bullet.tkm");
+    modelRender.Init("Assets/modelData/enemy_beam.tkm");
     modelRender.SetPosition(startPos);
+    modelRender.SetScale(Vector3(1.0f, 1.0f, 1.5f));
+
+    // モデルの+Zを進行方向dirへ向ける
+    Vector3 axis;
+    axis.Cross(Vector3::AxisZ, dir);
+    float d = Vector3::AxisZ.Dot(dir);
+    Quaternion rot;
+    if (axis.Length() > 0.0001f) {
+        axis.Normalize();
+        rot.SetRotation(axis, acosf(max(-1.0f, min(1.0f, d))));
+    }
+    else if (d < 0.0f) {
+        rot.SetRotationDegY(180.0f);   // 真後ろ向き
+    }
+    modelRender.SetRotation(rot);
     modelRender.Update();
     return true;
 }
