@@ -51,12 +51,14 @@ private:
     void UpdateLane();                  //赤い範囲の表示を更新する。
     void FireBullet();                  //弾を撃つ。
     void UpdateAnimation();             //歩き・攻撃の動き(見た目だけ)。
+    void FaceStartPoint();              //スタート地点の方を向く。
     Vector3 GetMuzzlePosition() const;  //銃口の位置。
 
     ModelRender modelRender;
     CharacterController characterController;   //壁・地面との判定用。
     Vector3 position;
     Vector3 spawnPosition;                     //復活する位置。
+    Vector3 startPoint = Vector3(0.0f, 0.0f, -2700.0f);   //スタート地点(待機中はこの方向を向く)。
     Vector3 velocity;                          //移動の速度(重力を含む)。
     Vector3 lastPos;                           //前のフレームの位置(進めているか調べる用)。
     float stuckTimer = 0.0f;                   //進めない状態が続いた時間。
