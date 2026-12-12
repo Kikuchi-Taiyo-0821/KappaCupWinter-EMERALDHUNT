@@ -131,7 +131,7 @@ Game::Game()
 
 	//ボスを倒すまでの案内文。
 	bossFontRender.SetText(L"\u30DC\u30B9\u3092\u5012\u305B");   //「ボスを倒せ」
-	bossFontRender.SetPosition(Vector3(-200.0f, 300.0f, 0.0f));
+	bossFontRender.SetPosition(Vector3(-120.0f, 300.0f, 0.0f));
 	bossFontRender.SetColor(Vector4(1.0f, 0.3f, 0.3f, 1.0f));
 
 	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/inGame.wav");
@@ -262,7 +262,8 @@ void Game::Update()
 
 	//エメラルドを10個集めたら、脱出地点を指す矢印を更新する。
 	if (player->emeraldCount >= totalEmerald) {
-		Vector3 toEscape = (escapeAreaMin + escapeAreaMax) * 0.5f - player->position;
+		//Vector3 toEscape = (escapeAreaMin + escapeAreaMax) * 0.5f - player->position;
+		Vector3 toEscape = (goalAreaMin + goalAreaMax) * 0.5f - player->position;
 		toEscape.y = 0.0f;
 		Vector3 forward = g_camera3D->GetForward();
 		forward.y = 0.0f;
