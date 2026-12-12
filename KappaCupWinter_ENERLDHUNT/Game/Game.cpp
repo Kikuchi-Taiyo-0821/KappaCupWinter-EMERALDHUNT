@@ -104,11 +104,9 @@ Game::Game()
 	arrowSpriteRender.Init("Assets/sprite/escape_arrow.DDS", 128.0f, 128.0f);
 	arrowSpriteRender.SetPosition(Vector3(0.0f, 380.0f, 0.0f));
 
-	//脱出地点を示すリングを読み込む。
-	escapeRingRender.Init("Assets/stage/EscapeRing.tkm");
-	Vector3 ringPos = (escapeAreaMin + escapeAreaMax) * 0.5f;
-	ringPos.y = 0.0f;
-	escapeRingRender.SetPosition(ringPos);
+	//壊れた壁を読み込む(重量型を倒すまでは描かない)。
+	brokenWallRender.Init("Assets/stage/EmeraldHunt_BrokenWall.tkm");
+	brokenWallRender.Update();
 
 	hpFrameSprite.Init("Assets/sprite/ui_hp_frame.DDS", 640.0f, 96.0f);
 	hpFrameSprite.SetPosition(Vector3(-620.0f, 472.0f, 0.0f));
@@ -230,12 +228,12 @@ void Game::Update()
 		return;
 	}
 
-	//脱出エリアの中にいるか調べる。
+	//壊れた壁に着いたか調べる。
 	const Vector3& pos = player->position;
 	bool inEscapeArea =
-		pos.x >= escapeAreaMin.x && pos.x <= escapeAreaMax.x &&
-		pos.y >= escapeAreaMin.y && pos.y <= escapeAreaMax.y &&
-		pos.z >= escapeAreaMin.z && pos.z <= escapeAreaMax.z;
+		pos.x >= goalAreaMin.x && pos.x <= goalAreaMax.x &&
+		pos.y >= goalAreaMin.y && pos.y <= goalAreaMax.y &&
+		pos.z >= goalAreaMin.z && pos.z <= goalAreaMax.z;
 
 	//ボスを全て倒したか調べる。
 	bossesDead = true;
@@ -243,6 +241,11 @@ void Game::Update()
 		if (!enemy[i]->IsDead()) {
 			bossesDead = false;
 		}
+	}
+
+	//エメラルドを10個集めて、ボスを全て倒したら、壁を壊す(1回だけ)。
+	if (player->emeraldCount >= totalEmerald && bossesDead && brokenWallShown == false) {
+		brokenWallShown = true;
 	}
 
 	//クリア条件：エメラルドを10個集めていて、ボスを全て倒していて、かつ脱出エリアの中にいる。
@@ -270,24 +273,19 @@ void Game::Update()
 		rot.SetRotationDeg(Vector3::AxisZ, -angle * 57.29578f);
 		arrowSpriteRender.SetRotation(rot);
 		arrowSpriteRender.Update();
-
-		escapeRingTimer += g_gameTime->GetFrameDeltaTime();
-		float s = 1.0f + 0.04f * sinf(escapeRingTimer * 3.0f);   // ゆっくり脈打つ
-		escapeRingRender.SetScale(Vector3(s, s, s));
-		escapeRingRender.Update();
 	}
 
-	//wchar_t text[128]; //座標を表示
-	//swprintf_s(
-	//	text,
-	//	L" %.1f, %.1f, %.1f",
-	//	player->position.x,
-	//	player->position.y,
-	//	player->position.z
-	//);
-	/*fontRender.SetText(text);
+	wchar_t text[128]; //座標を表示
+	swprintf_s(
+		text,
+		L" %.1f, %.1f, %.1f",
+		player->position.x,
+		player->position.y,
+		player->position.z
+	);
+	fontRender.SetText(text);
 	fontRender.SetPosition({ -950.0f,200.0f,0.0f });
-	fontRender.SetColor(g_vec4White);*/
+	fontRender.SetColor(g_vec4White);
 
 	//wchar_t timeText[64]; //制限時間表示
 	//swprintf_s(timeText, L"TIME: %d", (int)remainingTime);
@@ -350,11 +348,15 @@ void Game::Render(RenderContext& rc)
 		timeFrameSprite.Draw(rc);
 		timeFontRender.Draw(rc);
 		arrowSpriteRender.Draw(rc);
-		escapeRingRender.Draw(rc);
 		if (bossMessageTimer > 0.0f) {
 			bossFontRender.Draw(rc);    //3秒だけ案内を出す。
 		}
 	}
+
+	 //壊れた壁(重量型を倒したら表示)
+		if (brokenWallShown) {
+			brokenWallRender.Draw(rc);
+		}
 }
 
 bool Game::RayHitsWall(const Vector3& from, const Vector3& to, float& hitDistance) const

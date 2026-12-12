@@ -42,7 +42,8 @@ public:
 	SpriteRender hpBarSprite;           //HPバー
 	SpriteRender emeraldFrameSprite;    //エメラルドの枠
 	SpriteRender timeFrameSprite;       //時間の枠
-	ModelRender escapeRingRender;       //脱出地点のリング
+	ModelRender brokenWallRender;       //壊れた壁(重量型を倒したら出す)
+	bool brokenWallShown = false;       //壊れた壁を出したか。
 	Vector3 position;
 	SkyCube* skyCube;
 	bool enemiesRevived = false;    //敵を復活させたか。
@@ -50,10 +51,15 @@ public:
 	float bossMessageTimer = 0.0f;  //「ボスを倒せ」を表示する時間(秒)。
 	FontRender bossFontRender;      //「ボスを倒せ」の表示。
 	float remainingTime = 61.0f;    //制限時間。
-	float escapeRingTimer = 0.0f;
+
 	//脱出エリア(箱の形)。minの各値は、maxの各値より小さくすること。
 	Vector3 escapeAreaMin = Vector3(-250.0f, -100.0f, -3400.0f);   //x, y, zが一番小さい角。
 	Vector3 escapeAreaMax = Vector3( 250.0f, 1000.0f, -2900.0f);      //x, y, zが一番大きい角。
+
+	//クリア判定用の範囲(壊れた壁の手前。壁に着いたらクリア)。
+	Vector3 goalAreaMin = Vector3(-250.0f, -100.0f, -3800.0f);
+	Vector3 goalAreaMax = Vector3(250.0f, 1000.0f, -3650.0f);
+
 	//線がステージ(壁・床)に当たるか調べる。当たったら、始点からの距離を返す。
 	bool RayHitsWall(const Vector3& from, const Vector3& to, float& hitDistance) const;
 };
