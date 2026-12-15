@@ -276,17 +276,17 @@ void Game::Update()
 		arrowSpriteRender.Update();
 	}
 
-	wchar_t text[128]; //座標を表示
-	swprintf_s(
-		text,
-		L" %.1f, %.1f, %.1f",
-		player->position.x,
-		player->position.y,
-		player->position.z
-	);
-	fontRender.SetText(text);
-	fontRender.SetPosition({ -950.0f,200.0f,0.0f });
-	fontRender.SetColor(g_vec4White);
+	//wchar_t text[128]; //座標を表示
+	//swprintf_s(
+	//	text,
+	//	L" %.1f, %.1f, %.1f",
+	//	player->position.x,
+	//	player->position.y,
+	//	player->position.z
+	//);
+	//fontRender.SetText(text);
+	//fontRender.SetPosition({ -950.0f,200.0f,0.0f });
+	//fontRender.SetColor(g_vec4White);
 
 	//wchar_t timeText[64]; //制限時間表示
 	//swprintf_s(timeText, L"TIME: %d", (int)remainingTime);
