@@ -7,11 +7,14 @@
 
 Enemy::Enemy()
 {
-    //移動音を登録する(最初の1体だけ)。
+    //移動音・攻撃音を登録する(最初の1体だけ)。
     static bool registered = false;
     if (registered == false) {
-        g_soundEngine->ResistWaveFileBank(5, "Assets/sound/robot_move_se.wav");          //接近型・遠距離型
-        g_soundEngine->ResistWaveFileBank(6, "Assets/sound/robot_heavy_move_se.wav");    //重量型
+        g_soundEngine->ResistWaveFileBank(5, "Assets/sound/robot_move_se.wav");           //接近型・遠距離型の移動
+        g_soundEngine->ResistWaveFileBank(6, "Assets/sound/robot_heavy_move_se.wav");     //重量型の移動
+        g_soundEngine->ResistWaveFileBank(7, "Assets/sound/robot_normal_attack_se.wav");  //接近型の攻撃
+        g_soundEngine->ResistWaveFileBank(8, "Assets/sound/robot_ranged_attack_se.wav");  //遠距離型の攻撃
+        g_soundEngine->ResistWaveFileBank(9, "Assets/sound/robot_heavy_attack_se.wav");   //重量型の攻撃
         registered = true;
     }
 }
@@ -335,6 +338,7 @@ void Enemy::Attack()
         float p = 1.0f - attackAnimTimer / attackAnimTime;
         if (p >= 0.5f) {
             attackHitPending = false;
+            PlayAttackSe();                         //外れても鳴る。
             if (distance < attackRange * 1.5f) {    //振り下ろす前に離れられたら当たらない。
                 player->Damage(attackDamage);
             }
@@ -494,6 +498,7 @@ void Enemy::FireBullet()
 {
     EnemyBullet* bullet = NewGO<EnemyBullet>(0, "enemyBullet");
     bullet->Setup(GetMuzzlePosition(), aimDir, laneWidth, curLaneLength, this, game);
+    PlayAttackSe();
 }
 
 void Enemy::UpdateLane()
@@ -527,7 +532,7 @@ void Enemy::UpdateMoveSound(bool moving)
 {
     //種類ごとの音の設定(接近型・遠距離型)。
     int bankNo = 5;                     //音の登録番号。
-    float baseVolume = 1.0f;            //いちばん近いときの音量。
+    float baseVolume = 0.8f;            //いちばん近いときの音量。
     float hearRange = 1000.0f;          //この距離より遠いと聞こえない。
     if (enemyType == enEnemyType_Heavy) {
         //重量型は、専用の音を、大きく・遠くからでも聞こえるようにする。
@@ -552,6 +557,31 @@ void Enemy::UpdateMoveSound(bool moving)
         DeleteGO(moveSe);
         moveSe = nullptr;
     }
+}
+
+void Enemy::PlayAttackSe()
+{
+    //種類ごとの音の設定。
+    int bankNo = 7;                     //接近型
+    float baseVolume = 3.0f;            //いちばん近いときの音量。
+    if (enemyType == enEnemyType_Ranged) {
+        bankNo = 8;
+    }
+    else if (enemyType == enEnemyType_Heavy) {
+        bankNo = 9;
+        baseVolume = 5.0f;
+    }
+
+    //近いほど大きく、遠いと鳴らさない。
+    const float hearRange = 2000.0f;
+    if (distance >= hearRange) {
+        return;
+    }
+
+    SoundSource* se = NewGO<SoundSource>(0);
+    se->Init(bankNo);
+    se->SetVolume(baseVolume * (1.0f - distance / hearRange));
+    se->Play(false);                    //1回だけ鳴らす(終わったら自動で消える)。
 }
 
 void Enemy::UpdateAnimation()

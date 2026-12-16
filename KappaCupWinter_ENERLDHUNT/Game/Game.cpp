@@ -136,6 +136,7 @@ Game::Game()
 
 	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/inGame.wav");
 	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/escapeBgm.wav");
+	g_soundEngine->ResistWaveFileBank(10, "Assets/sound/Wall_Break_se.wav");   //壁が壊れる音
 	inGamebgm = NewGO<SoundSource>(0);
 	inGamebgm->Init(0);
 	inGamebgm->Play(true);
@@ -246,6 +247,12 @@ void Game::Update()
 	//エメラルドを10個集めて、ボスを全て倒したら、壁を壊す(1回だけ)。
 	if (player->emeraldCount >= totalEmerald && bossesDead && brokenWallShown == false) {
 		brokenWallShown = true;
+
+		//壁が崩れる音を鳴らす(1回だけ)。
+		SoundSource* se = NewGO<SoundSource>(0);
+		se->Init(10);
+		se->SetVolume(5.0f);
+		se->Play(false);
 	}
 
 	//クリア条件：エメラルドを10個集めていて、ボスを全て倒していて、かつ脱出エリアの中にいる。

@@ -53,6 +53,7 @@ private:
     void FireBullet();                  //弾を撃つ。
     void UpdateAnimation();             //歩き・攻撃の動き(見た目だけ)。
     void UpdateMoveSound(bool moving);  //移動音の音量を更新する。
+    void PlayAttackSe();                //攻撃音を鳴らす。
     void FaceStartPoint();              //スタート地点の方を向く。
     Vector3 GetMuzzlePosition() const;  //銃口の位置。
 
