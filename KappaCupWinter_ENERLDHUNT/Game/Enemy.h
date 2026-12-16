@@ -1,4 +1,5 @@
 #pragma once
+#include "sound/SoundSource.h"
 class Player;
 class Game;
 class Enemy : public IGameObject
@@ -51,10 +52,12 @@ private:
     void UpdateLane();                  //赤い範囲の表示を更新する。
     void FireBullet();                  //弾を撃つ。
     void UpdateAnimation();             //歩き・攻撃の動き(見た目だけ)。
+    void UpdateMoveSound(bool moving);  //移動音の音量を更新する。
     void FaceStartPoint();              //スタート地点の方を向く。
     Vector3 GetMuzzlePosition() const;  //銃口の位置。
 
     ModelRender modelRender;
+    SoundSource* moveSe = nullptr;      //移動音(接近型・遠距離型だけ)。
     CharacterController characterController;   //壁・地面との判定用。
     Vector3 position;
     Vector3 spawnPosition;                     //復活する位置。

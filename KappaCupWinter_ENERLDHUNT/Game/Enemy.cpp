@@ -3,15 +3,29 @@
 #include "Player.h"
 #include "Game.h"
 #include "EnemyBullet.h"
+#include "sound/SoundEngine.h"
 
 Enemy::Enemy()
 {
+    //移動音を登録する(最初の1体だけ)。
+    static bool registered = false;
+    if (registered == false) {
+        g_soundEngine->ResistWaveFileBank(5, "Assets/sound/robot_move_se.wav");          //接近型・遠距離型
+        g_soundEngine->ResistWaveFileBank(6, "Assets/sound/robot_heavy_move_se.wav");    //重量型
+        registered = true;
+    }
 }
 
 Enemy::~Enemy()
 {
     //敵が消えたあとに、壁の判定だけが残らないようにする。
     characterController.RemoveRigidBoby();
+
+    //移動音を削除する。
+    if (moveSe != nullptr) {
+        DeleteGO(moveSe);
+        moveSe = nullptr;
+    }
 }
 
 bool Enemy::Start()
@@ -78,6 +92,7 @@ bool Enemy::Start()
         shoulderPos[1] = Vector3(46.0f, 146.0f, 9.0f);
         characterController.Init(25.0f, 75.0f, position);
     }
+
     FaceStartPoint();
     return true;
 }
@@ -358,6 +373,10 @@ void Enemy::Damage(int damage)
         //倒された。消さずに、倒れた状態にする。
         isDead = true;
         shotPhase = enShotPhase_Wait;
+        if (moveSe != nullptr) {
+            DeleteGO(moveSe);
+            moveSe = nullptr;
+        }
         //壁の判定を世界の外へ動かして、邪魔にならないようにする。
         characterController.SetPosition(Vector3(0.0f, -10000.0f, 0.0f));
     }
@@ -504,6 +523,37 @@ void Enemy::UpdateLane()
     laneFillRender.Update();
 }
 
+void Enemy::UpdateMoveSound(bool moving)
+{
+    //種類ごとの音の設定(接近型・遠距離型)。
+    int bankNo = 5;                     //音の登録番号。
+    float baseVolume = 1.0f;            //いちばん近いときの音量。
+    float hearRange = 1000.0f;          //この距離より遠いと聞こえない。
+    if (enemyType == enEnemyType_Heavy) {
+        //重量型は、専用の音を、大きく・遠くからでも聞こえるようにする。
+        bankNo = 6;
+        baseVolume = 3.0f;
+        hearRange = 2500.0f;
+    }
+
+    bool shouldPlay = moving && distance < hearRange;
+
+    if (shouldPlay) {
+        //鳴らす必要があるときだけ、音源を作る。
+        if (moveSe == nullptr) {
+            moveSe = NewGO<SoundSource>(0);
+            moveSe->Init(bankNo);
+            moveSe->Play(true);     //ループ再生。
+        }
+        moveSe->SetVolume(baseVolume * (1.0f - distance / hearRange));
+    }
+    else if (moveSe != nullptr) {
+        //止まった、または遠くなったら、音源を削除する。
+        DeleteGO(moveSe);
+        moveSe = nullptr;
+    }
+}
+
 void Enemy::UpdateAnimation()
 {
     const float PI = 3.14159265f;
@@ -523,6 +573,7 @@ void Enemy::UpdateAnimation()
 
     //歩いているか(地面の上で、水平に動いている)。
     bool moving = (fabsf(velocity.x) + fabsf(velocity.z) > 1.0f) && characterController.IsOnGround();
+    UpdateMoveSound(moving);
     float target = moving ? 1.0f : 0.0f;
     moveBlend += (target - moveBlend) * fminf(1.0f, dt * 10.0f);   //なめらかに切り替える。
     if (moving) {
