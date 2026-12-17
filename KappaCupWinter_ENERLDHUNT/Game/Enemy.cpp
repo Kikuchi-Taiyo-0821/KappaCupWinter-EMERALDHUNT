@@ -383,6 +383,8 @@ void Enemy::Damage(int damage)
         }
         //壁の判定を世界の外へ動かして、邪魔にならないようにする。
         characterController.SetPosition(Vector3(0.0f, -10000.0f, 0.0f));
+        Vector3 zeroSpeed = Vector3::Zero;
+        characterController.Execute(zeroSpeed, 1.0f / 60.0f);   //当たり判定の本体を、実際に動かす。
     }
 }
 
