@@ -50,7 +50,8 @@ bool Enemy::Start()
         characterController.Init(40.0f, 110.0f, position);
         maxHp = 10;
         m_hp = maxHp;
-        moveSpeed = 220.0f;
+        //moveSpeed = 220.0f;
+        moveSpeed = 320.0f;
         attackRange = 180.0f;
         attackInterval = 1.5f;
         attackDamage = 30;
