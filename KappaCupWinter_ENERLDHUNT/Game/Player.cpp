@@ -74,8 +74,8 @@ void Player::Move()
 	if (dashState)
 	{
 		//ダッシュ時の移動速度
-		moveSpeed.x *= 1.3f;
-		moveSpeed.z *= 1.3f;
+		moveSpeed.x *= 1.2f;
+		moveSpeed.z *= 1.2f;
 	}
 
 	//地面に付いていたら。
@@ -94,7 +94,7 @@ void Player::Move()
 	else
 	{
 		//重力を発生させる。
-		moveSpeed.y -= 6.0f;
+		moveSpeed.y -= 9.0f;
 	}
 
 	//y座標が-10.0以下になったら

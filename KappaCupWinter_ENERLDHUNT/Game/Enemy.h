@@ -87,7 +87,7 @@ private:
     float returnBestDist = 0.0f;        //戻る途中で、元の場所に一番近づけた距離。
     float returnStuckTimer = 0.0f;      //元の場所に近づけていない時間。
     Vector3 toSpawn;                    //元の場所への向き(水平、長さ1)。
-    float attackRange = 120.0f;         //この距離まで近づいたら攻撃する。
+    float attackRange = 150.0f;         //この距離まで近づいたら攻撃する。
     float attackInterval = 1.0f;        //攻撃の間隔(秒)。
     float attackTimer = 0.0f;
     int attackDamage = 10;              //1回の攻撃のダメージ。

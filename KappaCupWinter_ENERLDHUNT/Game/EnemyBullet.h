@@ -34,7 +34,7 @@ private:
     float traveled = 0.0f;              //進んだ距離。
     float speed = 1500.0f;              //弾の速さ。
     const float muzzleHeight = 110.0f;  //銃口の地面からの高さ(モデルに合わせた値)。
-    int playerDamage = 20;
+    int playerDamage = 50;
     int enemyDamage = 3;
     bool hitPlayer = false;
     bool hitEnemy[maxEnemy] = {};       //敵ごとに1回だけ当てる。

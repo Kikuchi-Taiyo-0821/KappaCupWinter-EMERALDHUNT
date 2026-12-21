@@ -54,7 +54,7 @@ bool Enemy::Start()
         moveSpeed = 320.0f;
         attackRange = 180.0f;
         attackInterval = 1.5f;
-        attackDamage = 30;
+        attackDamage = 50;
         hitScale = 1.4f;
         attackAnimTime = 0.6f;   //攻撃の動きをゆっくり大きくする。
         sightRange = 800.0f;     //脱出地点に近づいたら起きる。
